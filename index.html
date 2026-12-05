@@ -146,6 +146,35 @@
     }
     .btn:hover { background: var(--navy-dark); }
     .btn-outline { background: #fff; color: var(--navy-dark); border: 1px solid var(--navy-dark); }
+
+    .btn-feedback {
+      background: #166534 !important;
+      color: #fff !important;
+      border-color: #166534 !important;
+    }
+    .status-toast {
+      position: fixed;
+      bottom: 18px;
+      right: 18px;
+      background: var(--navy-dark);
+      color: #fff;
+      padding: 9px 14px;
+      border-radius: 6px;
+      font-size: 0.84rem;
+      font-weight: 600;
+      box-shadow: 0 4px 12px rgba(15, 23, 42, 0.22);
+      border-left: 4px solid #38BDF8;
+      opacity: 0;
+      transform: translateY(8px);
+      transition: opacity 0.2s ease, transform 0.2s ease;
+      pointer-events: none;
+      z-index: 9999;
+    }
+    .status-toast.show {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
     .res-box {
       background: var(--calc-bg); border-left: 4px solid var(--navy-med);
       padding: 10px 12px; border-radius: 5px; margin-bottom: 10px;
@@ -178,7 +207,13 @@
     <div id="tab-bv" class="tab-content active">
       <div class="grid-2">
         <div class="card">
-          <div class="card-hdr">1. Patientendaten & Ausgangswerte</div>
+          <div class="card-hdr">
+            <span>1. Patientendaten &amp; Ausgangswerte</span>
+            <div>
+              <button class="btn btn-outline" id="btn_bv_pat_demo" onclick="resetBvPatientDemo(this)">Beispielpatient</button>
+              <button class="btn btn-outline" id="btn_bv_pat_clear" onclick="clearBvPatientInputs(this)">Leeren</button>
+            </div>
+          </div>
           <div class="card-body">
             <div class="form-row">
               <label>Geschlecht</label>
@@ -314,7 +349,8 @@
           <span>3. Intraoperativer Verlauf</span>
           <div>
             <button class="btn btn-outline" onclick="addBvRow()">+ Zeile</button>
-            <button class="btn btn-outline" onclick="resetBvDemo()">Beispielwerte</button>
+            <button class="btn btn-outline" id="btn_bv_demo" onclick="resetBvDemo(this)">Beispielwerte</button>
+            <button class="btn btn-outline" id="btn_bv_clear" onclick="clearBvInputs(this)">Leeren</button>
           </div>
         </div>
         <div class="card-body table-wrap">
@@ -436,7 +472,10 @@
         <div class="card">
           <div class="card-hdr">
             <span>BGA-, Osmolalitäts- & Urin-Eingabe</span>
-            <button class="btn btn-outline" onclick="resetBgaDemo()">Beispiel-BGA</button>
+            <div>
+              <button class="btn btn-outline" id="btn_bga_demo" onclick="resetBgaDemo(this)">Beispiel-BGA</button>
+              <button class="btn btn-outline" id="btn_bga_clear" onclick="clearBgaInputs(this)">Leeren</button>
+            </div>
           </div>
           <div class="card-body">
             <div class="sub-divider">Säure-Basen & Elektrolyte</div>
@@ -486,7 +525,13 @@
     <div id="tab-meds" class="tab-content">
       <div class="grid-2">
         <div class="card">
-          <div class="card-hdr">Patientendaten (Erwachsene ≥ 16 J.)</div>
+          <div class="card-hdr">
+            <span>Patientendaten (Erwachsene ≥ 16 J.)</span>
+            <div>
+              <button class="btn btn-outline" id="btn_med_pat_demo" onclick="resetMedPatientDemo(this)">Beispielpatient</button>
+              <button class="btn btn-outline" id="btn_med_pat_clear" onclick="clearMedPatientInputs(this)">Leeren</button>
+            </div>
+          </div>
           <div class="card-body">
             <div class="form-row">
               <label>Geschlecht</label>
@@ -661,7 +706,7 @@
     // ==================== BLUTVERLUST & VOLUMEN ====================
     let bvRows = [];
 
-    function resetBvDemo() {
+    function resetBvDemo(btn) {
       bvRows = [
         { label: "Verlauf 1", hkt: "37,4", sauger: "350", spuel: "150", ek: "0", cs: "0", krist: "1000", koll: "0", ffp: "0", urin: "200" },
         { label: "Verlauf 2", hkt: "", sauger: "", spuel: "", ek: "", cs: "", krist: "", koll: "", ffp: "", urin: "" },
@@ -670,7 +715,99 @@
       ];
       renderBvTable();
       calcBV();
+      if (btn) notifyAction(btn, "Beispielwerte für Verlauf geladen");
     }
+
+    let toastTimer = null;
+    function notifyAction(btn, msg) {
+      if (btn) {
+        const origText = btn.dataset.origText || btn.textContent;
+        btn.dataset.origText = origText;
+        btn.textContent = "✓ Geladen";
+        btn.classList.add("btn-feedback");
+        clearTimeout(btn._fbTimer);
+        btn._fbTimer = setTimeout(() => {
+          btn.textContent = origText;
+          btn.classList.remove("btn-feedback");
+        }, 1400);
+      }
+      const toast = document.getElementById("status_toast");
+      if (toast) {
+        toast.textContent = msg;
+        toast.classList.add("show");
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => {
+          toast.classList.remove("show");
+        }, 2200);
+      }
+    }
+
+
+    function resetBvPatientDemo(btn) {
+      document.getElementById('bv_sex').value = "w";
+      document.getElementById('bv_age').value = "55";
+      document.getElementById('bv_height').value = "163";
+      document.getElementById('bv_weight').value = "59";
+      document.getElementById('bv_adj_mode').value = "auto";
+      document.getElementById('bv_hkt0').value = "39,4";
+      document.getElementById('bv_hb0').value = "13,2";
+      document.getElementById('bv_hkt_target').value = "25,0";
+      document.getElementById('bv_hours').value = "1,0";
+      document.getElementById('bv_op_type').value = "1.0";
+      syncFromBvToMeds();
+      calcBV();
+      if (btn) notifyAction(btn, "Beispielpatient für Blutverlust & Volumen geladen");
+    }
+
+    function clearBvPatientInputs(btn) {
+      ["bv_age","bv_height","bv_weight","bv_hkt0","bv_hb0","bv_hkt_target","bv_hours"].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.value = "";
+      });
+      calcBV();
+      if (btn) notifyAction(btn, "Patientendaten (BV) geleert");
+    }
+
+    function resetMedPatientDemo(btn) {
+      document.getElementById('med_sex').value = "w";
+      document.getElementById('med_height').value = "163";
+      document.getElementById('med_tbw').value = "59";
+      calcMeds();
+      if (btn) notifyAction(btn, "Beispielpatient für Dosierung geladen");
+    }
+
+    function clearMedPatientInputs(btn) {
+      ["med_height","med_tbw"].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.value = "";
+      });
+      calcMeds();
+      if (btn) notifyAction(btn, "Patientendaten (Dosierung) geleert");
+    }
+
+    function clearBvInputs(btn) {
+      bvRows = [
+        { label: "Verlauf 1", hkt: "", sauger: "", spuel: "", ek: "", cs: "", krist: "", koll: "", ffp: "", urin: "" },
+        { label: "Verlauf 2", hkt: "", sauger: "", spuel: "", ek: "", cs: "", krist: "", koll: "", ffp: "", urin: "" },
+        { label: "Verlauf 3", hkt: "", sauger: "", spuel: "", ek: "", cs: "", krist: "", koll: "", ffp: "", urin: "" },
+        { label: "Verlauf 4", hkt: "", sauger: "", spuel: "", ek: "", cs: "", krist: "", koll: "", ffp: "", urin: "" }
+      ];
+      renderBvTable();
+      calcBV();
+      notifyAction(btn, "Verlaufsdaten geleert");
+    }
+
+    function clearBgaInputs(btn) {
+      ["bga_ph","bga_pco2","bga_hco3","bga_be_in","bga_na","bga_k","bga_cl","bga_alb","bga_lac",
+       "bga_ca","bga_mg","bga_phos","bga_po2","bga_fio2","bga_gluc","bga_bun","bga_osm_meas",
+       "bga_una","bga_uk","bga_ucl","bga_uph"].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.value = "";
+      });
+      calcBGA();
+      notifyAction(btn, "BGA-Eingaben geleert");
+    }
+
 
     function addBvRow() {
       bvRows.push({ label: "Verlauf " + (bvRows.length + 1), hkt: "", sauger: "", spuel: "", ek: "", cs: "", krist: "", koll: "", ffp: "", urin: "" });
@@ -876,7 +1013,7 @@
     }
 
     // ==================== BGA (KLASSISCH, BE, OSMOLALITÄT, URIN & STEWART) ====================
-    function resetBgaDemo() {
+    function resetBgaDemo(btn) {
       document.getElementById('bga_ph').value = "7,28";
       document.getElementById('bga_pco2').value = "30";
       document.getElementById('bga_hco3').value = "14";
@@ -899,6 +1036,7 @@
       document.getElementById('bga_ucl').value = "110";
       document.getElementById('bga_uph').value = "5,2";
       calcBGA();
+      if (btn) notifyAction(btn, "Beispiel-BGA geladen");
     }
 
     function calcBGA() {
@@ -1271,6 +1409,12 @@
       const tbody = document.getElementById('meds_tbody');
 
       if (isNaN(h) || isNaN(tbw) || h <= 0 || tbw <= 0) {
+        document.getElementById('med_out_bmi').textContent = "–";
+        document.getElementById('med_out_bmi_note').textContent = "–";
+        document.getElementById('med_out_tbw').textContent = "–";
+        document.getElementById('med_out_ibw').textContent = "–";
+        document.getElementById('med_out_lbw').textContent = "–";
+        document.getElementById('med_out_abw').textContent = "–";
         tbody.innerHTML = '<tr><td colspan="8">Bitte gültige Körpergröße und Gewicht eingeben.</td></tr>';
         return;
       }
@@ -1325,5 +1469,7 @@
     calcBGA();
     calcMeds();
   </script>
+
+  <div id="status_toast" class="status-toast" role="status" aria-live="polite"></div>
 </body>
 </html>
