@@ -6,8 +6,9 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="Klinische Rechner" />
+  <meta name="author" content="Peter Siebrecht" />
   <meta name="theme-color" content="#1B365D" />
-  <title>Klinische Rechner – Blutverlust, Volumen & BGA</title>
+  <title>Klinische Rechner – Blutverlust, BGA & Anästhesie-Dosierung</title>
   <style>
     :root {
       --navy-dark: #1B365D;
@@ -33,23 +34,23 @@
       background: var(--navy-dark); color: #fff; padding: 14px 18px;
       position: sticky; top: 0; z-index: 100; box-shadow: 0 2px 8px rgba(0,0,0,0.18);
     }
-    header h1 { margin: 0; font-size: 1.15rem; letter-spacing: 0.3px; }
+    header h1 { margin: 0; font-size: 1.12rem; letter-spacing: 0.3px; }
     header p { margin: 3px 0 0; font-size: 0.78rem; color: #CBD5E0; }
     .tabs {
       display: flex; background: var(--navy-med); overflow-x: auto;
       border-bottom: 2px solid var(--navy-dark);
     }
     .tab-btn {
-      flex: 1; padding: 11px 14px; border: none; background: transparent;
-      color: #E2E8F0; font-weight: 600; font-size: 0.9rem; cursor: pointer;
+      flex: 1; padding: 11px 12px; border: none; background: transparent;
+      color: #E2E8F0; font-weight: 600; font-size: 0.88rem; cursor: pointer;
       white-space: nowrap; transition: 0.2s;
     }
     .tab-btn.active { background: #fff; color: var(--navy-dark); border-top: 3px solid #3182CE; }
-    .container { max-width: 1180px; margin: 16px auto; padding: 0 12px; }
+    .container { max-width: 1220px; margin: 16px auto; padding: 0 12px; }
     .tab-content { display: none; }
     .tab-content.active { display: block; }
     .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
-    @media (max-width: 820px) { .grid-2 { grid-template-columns: 1fr; } }
+    @media (max-width: 860px) { .grid-2 { grid-template-columns: 1fr; } }
     .card {
       background: #fff; border: 1px solid var(--border-gray); border-radius: 8px;
       overflow: hidden; margin-bottom: 14px; box-shadow: 0 1px 3px rgba(0,0,0,0.06);
@@ -57,14 +58,15 @@
     .card-hdr {
       background: var(--navy-med); color: #fff; padding: 9px 14px;
       font-weight: 700; font-size: 0.92rem; display: flex; justify-content: space-between; align-items: center;
+      gap: 8px; flex-wrap: wrap;
     }
     .card-body { padding: 12px 14px; }
     .form-row {
-      display: grid; grid-template-columns: 1.25fr 1.15fr 1.1fr; gap: 8px;
+      display: grid; grid-template-columns: 1.25fr 1.1fr 1.15fr; gap: 8px;
       align-items: center; padding: 6px 0; border-bottom: 1px solid #EDF2F7; font-size: 0.88rem;
     }
     @media (max-width: 600px) {
-      .form-row { grid-template-columns: 1.1fr 1.1fr; }
+      .form-row { grid-template-columns: 1.15fr 1.05fr; }
       .form-row .note { grid-column: 1 / -1; margin-top: -2px; }
     }
     .form-row:last-child { border-bottom: none; }
@@ -76,37 +78,65 @@
     }
     select { text-align: left; }
     input:focus, select:focus { outline: 2px solid #3182CE; background: #fff; }
-    .urin-grid {
-      display: grid; grid-template-columns: 1fr 1fr; gap: 8px;
-    }
-    .urin-field {
-      display: flex; flex-direction: column; gap: 2px;
-    }
-    .urin-field span {
-      font-size: 0.73rem; font-weight: 700; color: var(--navy-dark); text-transform: uppercase;
-    }
-    .urin-field input {
-      min-width: 72px; padding: 7px 8px; font-size: 0.92rem;
-    }
     .calc-val {
       background: var(--calc-bg); border: 1px solid var(--border-gray);
       padding: 6px 8px; border-radius: 5px; text-align: right; font-weight: 600;
     }
     .calc-val.highlight { background: var(--total-bg); color: var(--navy-dark); font-weight: 700; border-bottom: 2px solid var(--navy-dark); }
     .note { font-size: 0.78rem; color: var(--text-muted); font-style: italic; }
+    .sub-divider {
+      margin: 10px 0 6px; padding: 5px 8px; background: var(--slate-sub);
+      color: var(--navy-dark); font-weight: 700; font-size: 0.82rem; border-radius: 4px;
+    }
     .badge {
       display: inline-block; padding: 4px 8px; border-radius: 5px; font-weight: 700; font-size: 0.82rem;
     }
     .badge-ok { background: var(--ok-bg); color: var(--ok-text); }
     .badge-warn { background: var(--warn-bg); color: var(--warn-text); }
     .badge-info { background: var(--info-bg); color: var(--info-text); }
+    .badge-tbw { background: #EBF8FF; color: #1B365D; border: 1px solid #90CDF4; }
+    .badge-ibw { background: #E6FFFA; color: #234E52; border: 1px solid #81E6D9; }
+
+    .badge-abw { background: #FFFBEB; color: #92400E; border: 1px solid #F59E0B; }
+    .abw-trigger {
+      position: relative; display: inline-flex; align-items: center; gap: 4px;
+      cursor: help; outline: none;
+    }
+    .abw-help-icon {
+      display: inline-flex; align-items: center; justify-content: center;
+      width: 16px; height: 16px; border-radius: 50%;
+      background: var(--navy-med); color: #fff; font-size: 0.72rem;
+      font-weight: 700; line-height: 1; flex-shrink: 0;
+    }
+    .abw-flyover {
+      display: none; position: fixed; z-index: 999;
+      max-width: 340px; width: calc(100vw - 24px);
+      background: #1B365D; color: #FFFFFF;
+      border: 1px solid #90CDF4; border-radius: 7px;
+      padding: 10px 12px; font-size: 0.8rem; line-height: 1.42;
+      box-shadow: 0 8px 24px rgba(15, 23, 42, 0.28);
+      pointer-events: auto;
+    }
+    .abw-flyover.open { display: block; }
+    .abw-flyover strong { color: #90CDF4; }
+    .abw-flyover .abw-close {
+      float: right; background: transparent; border: none; color: #E2E8F0;
+      font-weight: 700; font-size: 0.95rem; cursor: pointer; padding: 0 2px; margin-left: 6px;
+    }
+    .abw-inline-note {
+      margin-top: 8px; padding: 8px 10px; background: #FFFBEB;
+      border-left: 3px solid #D97706; border-radius: 4px;
+      font-size: 0.81rem; color: #4A5568; line-height: 1.4;
+    }
+
+    .badge-lbw { background: #FAF5FF; color: #44337A; border: 1px solid #D6BCFA; }
     .table-wrap { overflow-x: auto; }
     table { width: 100%; border-collapse: collapse; font-size: 0.83rem; }
     th {
       background: var(--slate-sub); color: var(--navy-dark); padding: 7px 6px;
       border-bottom: 2px solid var(--navy-dark); text-align: center; white-space: nowrap;
     }
-    td { padding: 5px 5px; border-bottom: 1px solid var(--border-gray); text-align: right; }
+    td { padding: 6px 6px; border-bottom: 1px solid var(--border-gray); text-align: right; }
     td:first-child { text-align: left; font-weight: 600; }
     td input { padding: 5px 6px; font-size: 0.86rem; min-width: 68px; }
     tr.total-row td { background: var(--total-bg); font-weight: 700; border-top: 2px solid var(--navy-dark); }
@@ -122,22 +152,25 @@
     }
     .res-box h4 { margin: 0 0 4px; color: var(--navy-dark); font-size: 0.92rem; }
     .res-box p { margin: 0; font-size: 0.86rem; line-height: 1.42; }
+    .dose-table th, .dose-table td { text-align: left; vertical-align: top; padding: 7px 8px; }
+    .dose-table td.num { text-align: right; font-weight: 700; color: var(--navy-dark); white-space: nowrap; }
     footer {
-      max-width: 1180px; margin: 20px auto 0; padding: 12px 14px; font-size: 0.78rem;
+      max-width: 1220px; margin: 20px auto 0; padding: 12px 14px; font-size: 0.78rem;
       color: var(--text-muted); border-top: 1px solid var(--border-gray); text-align: center;
     }
   </style>
 </head>
 <body>
   <header>
-    <h1>KLINISCHE RECHNER – BLUTVERLUST, VOLUMEN & BGA</h1>
-    <p>Interne Orientierungs- & Entscheidungshilfe | Medical Navy & Slate CI</p>
+    <h1>KLINISCHE RECHNER – BLUTVERLUST, BGA & ANÄSTHESIE-DOSIERUNG</h1>
+    <p>Interne Orientierungs- & Entscheidungshilfe</p>
   </header>
 
   <div class="tabs">
-    <button class="tab-btn active" onclick="switchTab('bv', this)">1. Blutverlust & Volumenbilanz</button>
-    <button class="tab-btn" onclick="switchTab('bga', this)">2. Blutgasanalyse (Klassisch & Stewart)</button>
-    <button class="tab-btn" onclick="switchTab('info', this)">3. Urheber & Hinweise</button>
+    <button class="tab-btn active" onclick="switchTab('bv', this)">1. Blutverlust & Volumen</button>
+    <button class="tab-btn" onclick="switchTab('bga', this)">2. Blutgasanalyse (BGA)</button>
+    <button class="tab-btn" onclick="switchTab('meds', this)">3. Anästhesie-Dosierung (TBW/IBW/LBW)</button>
+    <button class="tab-btn" onclick="switchTab('info', this)">4. Urheber & Hinweise</button>
   </div>
 
   <div class="container">
@@ -149,29 +182,29 @@
           <div class="card-body">
             <div class="form-row">
               <label>Geschlecht</label>
-              <select id="bv_sex" onchange="calcBV()">
+              <select id="bv_sex" onchange="syncFromBvToMeds(); calcBV();">
                 <option value="w" selected>weiblich (w)</option>
                 <option value="m">männlich (m)</option>
               </select>
-              <span class="note">Nadler / IBW</span>
+              <span class="note">Nadler / IBW / LBW</span>
             </div>
             <div class="form-row">
               <label>Alter (Jahre)</label>
-              <input type="number" id="bv_age" value="55" step="1" enterkeyhint="next" oninput="calcBV()" />
+              <input type="text" inputmode="decimal" pattern="[0-9.,]*" id="bv_age" value="55" enterkeyhint="next" oninput="calcBV()" />
               <span class="note">&lt; 16 J. = Pädiatrie</span>
             </div>
             <div class="form-row">
               <label>Größe (cm)</label>
-              <input type="number" id="bv_height" value="163" step="1" enterkeyhint="next" oninput="calcBV()" />
-              <span class="note">Körpergröße</span>
+              <input type="text" inputmode="decimal" pattern="[0-9.,]*" id="bv_height" value="163" enterkeyhint="next" oninput="syncFromBvToMeds(); calcBV();" />
+              <span class="note">Körpergröße (cm)</span>
             </div>
             <div class="form-row">
-              <label>Gewicht aktuell (kg)</label>
-              <input type="number" id="bv_weight" value="59" step="0.5" enterkeyhint="next" oninput="calcBV()" />
-              <span class="note">Ist-Gewicht (TBW)</span>
+              <label>Gewicht aktuell TBW (kg)</label>
+              <input type="text" inputmode="decimal" pattern="[0-9.,]*" id="bv_weight" value="59" enterkeyhint="next" oninput="syncFromBvToMeds(); calcBV();" />
+              <span class="note">Gemessenes Ist-Gewicht</span>
             </div>
             <div class="form-row">
-              <label>Adipositas-Korrektur</label>
+              <label>Adipositas-Korrektur (BV)</label>
               <select id="bv_adj_mode" onchange="calcBV()">
                 <option value="auto" selected>Auto (ab BMI &gt; 30)</option>
                 <option value="on">Immer aktiv</option>
@@ -181,23 +214,23 @@
             </div>
             <div class="form-row">
               <label>Hkt präoperativ (%)</label>
-              <input type="number" id="bv_hkt0" value="39.4" step="0.1" enterkeyhint="next" oninput="calcBV()" />
+              <input type="text" inputmode="decimal" pattern="[0-9.,]*" id="bv_hkt0" value="39,4" enterkeyhint="next" oninput="calcBV()" />
               <span class="note">z. B. 39,4 %</span>
             </div>
             <div class="form-row">
               <label>Hb präoperativ (g/dl)</label>
-              <input type="number" id="bv_hb0" value="13.2" step="0.1" enterkeyhint="next" oninput="calcBV()" />
+              <input type="text" inputmode="decimal" pattern="[0-9.,]*" id="bv_hb0" value="13,2" enterkeyhint="next" oninput="calcBV()" />
               <span class="note">Optional</span>
             </div>
             <div class="form-row">
               <label>Ziel-Hkt (%)</label>
-              <input type="number" id="bv_hkt_target" value="25.0" step="0.5" enterkeyhint="next" oninput="calcBV()" />
+              <input type="text" inputmode="decimal" pattern="[0-9.,]*" id="bv_hkt_target" value="25,0" enterkeyhint="next" oninput="calcBV()" />
               <span class="note">Kritischer Hkt</span>
             </div>
             <div class="form-row">
-              <label>OP-Dauer (Stunden)</label>
-              <input type="number" id="bv_hours" value="1.0" step="0.5" enterkeyhint="next" oninput="calcBV()" />
-              <span class="note">Für Perspiratio/Diurese</span>
+              <label>OP-Dauer geplant (h)</label>
+              <input type="text" inputmode="decimal" pattern="[0-9.,]*" id="bv_hours" value="1,0" enterkeyhint="next" oninput="calcBV()" />
+              <span class="note">Für Perspiratio / Diurese</span>
             </div>
             <div class="form-row">
               <label>OP-Invasivität</label>
@@ -212,7 +245,7 @@
         </div>
 
         <div class="card">
-          <div class="card-hdr">2. Berechnete Ausgangswerte & Parameter</div>
+          <div class="card-hdr">2. Berechnete Ausgangswerte & Gewichtsparameter</div>
           <div class="card-body">
             <div class="form-row">
               <label>BMI (kg/m²)</label>
@@ -220,7 +253,17 @@
               <span class="note" id="out_bmi_note">–</span>
             </div>
             <div class="form-row">
-              <label>Maßgebliches Gewicht (kg)</label>
+              <label>Ideales Körpergewicht IBW (kg)</label>
+              <div class="calc-val highlight" id="out_ibw">–</div>
+              <span class="note">Devine-Formel (ab 16 J.)</span>
+            </div>
+            <div class="form-row">
+              <label>Lean Body Weight LBW (kg)</label>
+              <div class="calc-val highlight" id="out_lbw">–</div>
+              <span class="note">Janmahasatian (fettfrei)</span>
+            </div>
+            <div class="form-row">
+              <label>Maßgebliches Gewicht BV (kg)</label>
               <div class="calc-val" id="out_eff_weight">–</div>
               <span class="note" id="out_weight_note">–</span>
             </div>
@@ -237,7 +280,7 @@
             <div class="form-row">
               <label>Blutvolumen KOF-Vergleich (ml)</label>
               <div class="calc-val" id="out_bv_kof">–</div>
-              <span class="note">KOF × 2245</span>
+              <span class="note">KOF × 2.245</span>
             </div>
             <div class="form-row">
               <label>Erythrozytenvolumen EV präop (ml)</label>
@@ -257,8 +300,8 @@
             <div class="form-row">
               <label>EK-Volumen / EK-Hkt</label>
               <div style="display:flex; gap:6px;">
-                <input type="number" id="bv_ek_vol" value="250" step="10" enterkeyhint="next" oninput="calcBV()" title="ml pro EK" />
-                <input type="number" id="bv_ek_hkt" value="60" step="1" enterkeyhint="next" oninput="calcBV()" title="EK Hkt %" />
+                <input type="text" inputmode="decimal" pattern="[0-9.,]*" id="bv_ek_vol" value="250" enterkeyhint="next" oninput="calcBV()" title="ml pro EK" />
+                <input type="text" inputmode="decimal" pattern="[0-9.,]*" id="bv_ek_hkt" value="60" enterkeyhint="next" oninput="calcBV()" title="EK Hkt %" />
               </div>
               <span class="note">ml/Beutel | Hkt %</span>
             </div>
@@ -353,9 +396,9 @@
               <span class="note">Krist.+Koll.+FFP+EK/CS</span>
             </div>
             <div class="form-row">
-              <label>Ausfuhr: Perspiratio (ml)</label>
+              <label>Ausfuhr: Perspiratio geplant (ml)</label>
               <div class="calc-val" id="vol_persp">–</div>
-              <span class="note">Gewicht × h × Faktor</span>
+              <span class="note">Gewicht × OP-Dauer × Faktor</span>
             </div>
             <div class="form-row">
               <label>Ausfuhr: Urin + Blutverlust (ml)</label>
@@ -392,43 +435,42 @@
       <div class="grid-2">
         <div class="card">
           <div class="card-hdr">
-            <span>BGA-Eingabe (Klassisch & Stewart)</span>
+            <span>BGA-, Osmolalitäts- & Urin-Eingabe</span>
             <button class="btn btn-outline" onclick="resetBgaDemo()">Beispiel-BGA</button>
           </div>
           <div class="card-body">
-            <div class="form-row"><label>pH (7,35–7,45)</label><input type="number" id="bga_ph" value="7.28" step="0.01" enterkeyhint="next" oninput="calcBGA()" /><span class="note">Pflicht</span></div>
-            <div class="form-row"><label>pCO₂ mmHg (35–45)</label><input type="number" id="bga_pco2" value="30" step="0.5" enterkeyhint="next" oninput="calcBGA()" /><span class="note">Pflicht</span></div>
-            <div class="form-row"><label>HCO₃⁻ mmol/L (22–26)</label><input type="number" id="bga_hco3" value="14" step="0.5" enterkeyhint="next" oninput="calcBGA()" /><span class="note">Pflicht</span></div>
-            <div class="form-row"><label>Natrium mmol/L (135–145)</label><input type="number" id="bga_na" value="140" step="1" enterkeyhint="next" oninput="calcBGA()" /><span class="note">Für AG & Stewart</span></div>
-            <div class="form-row"><label>Kalium mmol/L (3,5–5,0)</label><input type="number" id="bga_k" value="3.2" step="0.1" enterkeyhint="next" oninput="calcBGA()" /><span class="note">Für Stewart</span></div>
-            <div class="form-row"><label>Chlorid mmol/L (98–107)</label><input type="number" id="bga_cl" value="116" step="1" enterkeyhint="next" oninput="calcBGA()" /><span class="note">Für AG & Stewart</span></div>
-            <div class="form-row"><label>Albumin g/L (35–50)</label><input type="number" id="bga_alb" value="17" step="1" enterkeyhint="next" oninput="calcBGA()" /><span class="note">AG-Korr. & Atot</span></div>
-            <div class="form-row"><label>Laktat mmol/L (0,5–1,8)</label><input type="number" id="bga_lac" value="1.4" step="0.1" enterkeyhint="next" oninput="calcBGA()" /><span class="note">Für Stewart</span></div>
-            <div class="form-row"><label>Ca²⁺ ionisiert (leer = 1,2)</label><input type="number" id="bga_ca" placeholder="1.20" step="0.01" enterkeyhint="next" oninput="calcBGA()" /><span class="note">Optional (mmol/L)</span></div>
-            <div class="form-row"><label>Mg²⁺ ionisiert (leer = 0,55)</label><input type="number" id="bga_mg" placeholder="0.55" step="0.01" enterkeyhint="next" oninput="calcBGA()" /><span class="note">Optional (mmol/L)</span></div>
-            <div class="form-row"><label>Phosphat (leer = 1,1)</label><input type="number" id="bga_phos" placeholder="1.10" step="0.05" enterkeyhint="next" oninput="calcBGA()" /><span class="note">Optional (mmol/L)</span></div>
-            <div class="form-row"><label>pO₂ / FiO₂ (optional)</label>
-              <div style="display:flex; gap:6px;">
-                <input type="number" id="bga_po2" placeholder="pO2" step="1" enterkeyhint="next" oninput="calcBGA()" />
-                <input type="number" id="bga_fio2" placeholder="0.21" step="0.01" enterkeyhint="next" oninput="calcBGA()" />
-              </div>
-              <span class="note">mmHg | 0,21–1,0</span>
-            </div>
-            <div class="form-row"><label>Urin Na / K / Cl / pH</label>
-              <div class="urin-grid">
-                <div class="urin-field"><span>Urin Na (mmol/L)</span><input type="number" id="bga_una" value="45" enterkeyhint="next" oninput="calcBGA()" /></div>
-                <div class="urin-field"><span>Urin K (mmol/L)</span><input type="number" id="bga_uk" value="35" enterkeyhint="next" oninput="calcBGA()" /></div>
-                <div class="urin-field"><span>Urin Cl (mmol/L)</span><input type="number" id="bga_ucl" value="110" enterkeyhint="next" oninput="calcBGA()" /></div>
-                <div class="urin-field"><span>Urin pH</span><input type="number" id="bga_uph" value="5.2" step="0.1" enterkeyhint="done" oninput="calcBGA()" /></div>
-              </div>
-              <span class="note">Optional (UAG)</span>
-            </div>
+            <div class="sub-divider">Säure-Basen & Elektrolyte</div>
+            <div class="form-row"><label>pH (7,35–7,45)</label><input type="text" inputmode="decimal" pattern="[0-9.,]*" id="bga_ph" value="7,28" enterkeyhint="next" oninput="calcBGA()" /><span class="note">Pflicht</span></div>
+            <div class="form-row"><label>pCO₂ mmHg (35–45)</label><input type="text" inputmode="decimal" pattern="[0-9.,]*" id="bga_pco2" value="30" enterkeyhint="next" oninput="calcBGA()" /><span class="note">Pflicht</span></div>
+            <div class="form-row"><label>HCO₃⁻ mmol/L (22–26)</label><input type="text" inputmode="decimal" pattern="[0-9.,]*" id="bga_hco3" value="14" enterkeyhint="next" oninput="calcBGA()" /><span class="note">Pflicht</span></div>
+            <div class="form-row"><label>Base Excess BE gemessen (mmol/L)</label><input type="text" inputmode="text" id="bga_be_in" placeholder="leer = Auto" enterkeyhint="next" oninput="calcBGA()" /><span class="note">Optional (auch negativ, z. B. -11,5)</span></div>
+            <div class="form-row"><label>Natrium mmol/L (135–145)</label><input type="text" inputmode="decimal" pattern="[0-9.,]*" id="bga_na" value="140" enterkeyhint="next" oninput="calcBGA()" /><span class="note">Für AG, Osmolalität & Stewart</span></div>
+            <div class="form-row"><label>Kalium mmol/L (3,5–5,0)</label><input type="text" inputmode="decimal" pattern="[0-9.,]*" id="bga_k" value="3,2" enterkeyhint="next" oninput="calcBGA()" /><span class="note">Für Stewart</span></div>
+            <div class="form-row"><label>Chlorid mmol/L (98–107)</label><input type="text" inputmode="decimal" pattern="[0-9.,]*" id="bga_cl" value="116" enterkeyhint="next" oninput="calcBGA()" /><span class="note">Für AG & Stewart</span></div>
+            <div class="form-row"><label>Albumin g/L (35–50)</label><input type="text" inputmode="decimal" pattern="[0-9.,]*" id="bga_alb" value="17" enterkeyhint="next" oninput="calcBGA()" /><span class="note">AG-Korr. & Atot</span></div>
+            <div class="form-row"><label>Laktat mmol/L (0,5–1,8)</label><input type="text" inputmode="decimal" pattern="[0-9.,]*" id="bga_lac" value="1,4" enterkeyhint="next" oninput="calcBGA()" /><span class="note">Für Stewart</span></div>
+            <div class="form-row"><label>Ca²⁺ ionisiert (leer = 1,2)</label><input type="text" inputmode="decimal" pattern="[0-9.,]*" id="bga_ca" placeholder="1,20" enterkeyhint="next" oninput="calcBGA()" /><span class="note">Optional (mmol/L)</span></div>
+            <div class="form-row"><label>Mg²⁺ ionisiert (leer = 0,55)</label><input type="text" inputmode="decimal" pattern="[0-9.,]*" id="bga_mg" placeholder="0,55" enterkeyhint="next" oninput="calcBGA()" /><span class="note">Optional (mmol/L)</span></div>
+            <div class="form-row"><label>Phosphat (leer = 1,1)</label><input type="text" inputmode="decimal" pattern="[0-9.,]*" id="bga_phos" placeholder="1,10" enterkeyhint="next" oninput="calcBGA()" /><span class="note">Optional (mmol/L)</span></div>
+
+            <div class="sub-divider">Oxygenierung & Osmolalität (Optional)</div>
+            <div class="form-row"><label>pO₂ (mmHg)</label><input type="text" inputmode="decimal" pattern="[0-9.,]*" id="bga_po2" placeholder="z. B. 85" enterkeyhint="next" oninput="calcBGA()" /><span class="note">Für P/F-Quotient</span></div>
+            <div class="form-row"><label>FiO₂ (0,21–1,00)</label><input type="text" inputmode="decimal" pattern="[0-9.,]*" id="bga_fio2" placeholder="0,21" enterkeyhint="next" oninput="calcBGA()" /><span class="note">Raumluft = 0,21</span></div>
+            <div class="form-row"><label>Glukose (mg/dl)</label><input type="text" inputmode="decimal" pattern="[0-9.,]*" id="bga_gluc" placeholder="z. B. 110" enterkeyhint="next" oninput="calcBGA()" /><span class="note">Für Osmolalität</span></div>
+            <div class="form-row"><label>Harnstoff / BUN (mg/dl)</label><input type="text" inputmode="decimal" pattern="[0-9.,]*" id="bga_bun" placeholder="z. B. 30" enterkeyhint="next" oninput="calcBGA()" /><span class="note">Für Osmolalität</span></div>
+            <div class="form-row"><label>Osmolalität gemessen (mOsm/kg)</label><input type="text" inputmode="decimal" pattern="[0-9.,]*" id="bga_osm_meas" placeholder="z. B. 295" enterkeyhint="next" oninput="calcBGA()" /><span class="note">Für Osmolalitätslücke</span></div>
+
+            <div class="sub-divider">Urindiagnostik (Optional – alle Felder auf einer Linie)</div>
+            <div class="form-row"><label>Urin-Natrium (mmol/L)</label><input type="text" inputmode="decimal" pattern="[0-9.,]*" id="bga_una" value="45" enterkeyhint="next" oninput="calcBGA()" /><span class="note">Für Urin-Anionenlücke</span></div>
+            <div class="form-row"><label>Urin-Kalium (mmol/L)</label><input type="text" inputmode="decimal" pattern="[0-9.,]*" id="bga_uk" value="35" enterkeyhint="next" oninput="calcBGA()" /><span class="note">Für Urin-Anionenlücke</span></div>
+            <div class="form-row"><label>Urin-Chlorid (mmol/L)</label><input type="text" inputmode="decimal" pattern="[0-9.,]*" id="bga_ucl" value="110" enterkeyhint="next" oninput="calcBGA()" /><span class="note">Für Urin-Anionenlücke</span></div>
+            <div class="form-row"><label>Urin-pH</label><input type="text" inputmode="decimal" pattern="[0-9.,]*" id="bga_uph" value="5,2" enterkeyhint="done" oninput="calcBGA()" /><span class="note">RTA-Differenzierung</span></div>
           </div>
         </div>
 
         <div>
           <div class="card">
-            <div class="card-hdr">A) Klassischer Ansatz (Henderson-Hasselbalch)</div>
+            <div class="card-hdr">A) Klassischer Ansatz, BE, Osmolalität & Urin</div>
             <div class="card-body" id="bga_classic_out"></div>
           </div>
 
@@ -440,30 +482,119 @@
       </div>
     </div>
 
-    <!-- ==================== TAB 3: URHEBER & HINWEISE ==================== -->
+    <!-- ==================== TAB 3: ANÄSTHESIE-DOSIERUNG ==================== -->
+    <div id="tab-meds" class="tab-content">
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-hdr">Patientendaten (Erwachsene ≥ 16 J.)</div>
+          <div class="card-body">
+            <div class="form-row">
+              <label>Geschlecht</label>
+              <select id="med_sex" onchange="calcMeds()">
+                <option value="w" selected>weiblich (w)</option>
+                <option value="m">männlich (m)</option>
+              </select>
+              <span class="note">Für IBW & LBW</span>
+            </div>
+            <div class="form-row">
+              <label>Körpergröße (cm)</label>
+              <input type="text" inputmode="decimal" pattern="[0-9.,]*" id="med_height" value="163" enterkeyhint="next" oninput="calcMeds()" />
+              <span class="note">Größe in cm</span>
+            </div>
+            <div class="form-row">
+              <label>Gemessenes Gewicht TBW (kg)</label>
+              <input type="text" inputmode="decimal" pattern="[0-9.,]*" id="med_tbw" value="59" enterkeyhint="done" oninput="calcMeds()" />
+              <span class="note">Total Body Weight</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-hdr">Berechnete Dosierungsgewichte</div>
+          <div class="card-body">
+            <div class="form-row">
+              <label>BMI (kg/m²)</label>
+              <div class="calc-val" id="med_out_bmi">–</div>
+              <span class="note" id="med_out_bmi_note">–</span>
+            </div>
+            <div class="form-row">
+              <label>Totales Körpergewicht TBW (kg)</label>
+              <div class="calc-val highlight" id="med_out_tbw">–</div>
+              <span class="note">Gemessenes Ist-Gewicht</span>
+            </div>
+            <div class="form-row">
+              <label><span class="abw-trigger" tabindex="0" data-weight-key="IBW" onmouseenter="showWeightFlyover(event, this, 'IBW')" onmouseleave="hideWeightFlyover()" onclick="toggleWeightFlyover(event, this, 'IBW')">Ideales Körpergewicht IBW (kg) <span class="abw-help-icon">?</span></span></label>
+              <div class="calc-val highlight" id="med_out_ibw">–</div>
+              <span class="note">Devine-Formel</span>
+            </div>
+            <div class="form-row">
+              <label><span class="abw-trigger" tabindex="0" data-weight-key="LBW" onmouseenter="showWeightFlyover(event, this, 'LBW')" onmouseleave="hideWeightFlyover()" onclick="toggleWeightFlyover(event, this, 'LBW')">Lean Body Weight LBW (kg) <span class="abw-help-icon">?</span></span></label>
+              <div class="calc-val highlight" id="med_out_lbw">–</div>
+              <span class="note">Janmahasatian-Formel</span>
+            </div>
+            <div class="form-row">
+              <label><span class="abw-trigger" tabindex="0" data-weight-key="ABW" onmouseenter="showWeightFlyover(event, this, 'ABW')" onmouseleave="hideWeightFlyover()" onclick="toggleWeightFlyover(event, this, 'ABW')">Adjusted Body Weight ABW (kg) <span class="abw-help-icon">?</span></span></label>
+              <div class="calc-val highlight" id="med_out_abw">–</div>
+              <span class="note">IBW + 0,4 × (TBW − IBW)</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-hdr">Dosierungsvorschläge für Erwachsene (Bolus & kontinuierliche Infusion)</div>
+        <div class="card-body table-wrap">
+          <table class="dose-table">
+            <thead>
+              <tr>
+                <th>Medikament</th>
+                <th>Bezug Bolus</th>
+                <th>Bolus-Schema</th>
+                <th>Bolus-Vorschlag</th>
+                <th>Bezug Infusion</th>
+                <th>Infusions-Schema</th>
+                <th>Infusions-Vorschlag</th>
+                <th>Klinischer Hinweis</th>
+              </tr>
+            </thead>
+            <tbody id="meds_tbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- ==================== TAB 4: URHEBER & HINWEISE ==================== -->
     <div id="tab-info" class="tab-content">
       <div class="card">
         <div class="card-hdr">Urheberrecht, Nutzung & Medizinischer Hinweis</div>
         <div class="card-body">
           <div class="res-box">
             <h4>Urheberschaft & Idee</h4>
-            <p>Konzept, Struktur und Ausgangsblätter stammen vom Autor. Interne klinische/berufliche Orientierungshilfe – keine Weitergabe oder Veröffentlichung ohne Rücksprache und ausdrückliche Namensnennung.</p>
+            <p>Konzept, Struktur und Ausgangsblätter stammen von Peter Siebrecht. Interne klinische/berufliche Orientierungshilfe – keine Weitergabe oder Veröffentlichung ohne Rücksprache und ausdrückliche Namensnennung.</p>
+          </div>
+          <div class="res-box">
+            <h4>Pharmakokinetische Gewichtsbezüge (Adipositas / Erwachsene)</h4>
+            <p><strong>TBW (Total Body Weight):</strong> Gemessenes Ist-Gewicht.<br>
+            <strong>IBW (Ideales Körpergewicht, Devine):</strong> Männer = 50 + 0,91 × (Größe − 152,4); Frauen = 45,5 + 0,91 × (Größe − 152,4).<br>
+            <strong>LBW (Lean Body Weight, Janmahasatian):</strong> Männer = (9270 × TBW) / (6680 + 216 × BMI); Frauen = (9270 × TBW) / (8780 + 244 × BMI).<br>
+            <strong>Adjusted Body Weight (ABW für Sugammadex / Propofol-Erhaltung):</strong> IBW + 0,4 × (TBW − IBW).</p>
           </div>
           <div class="res-box">
             <h4>Medizinischer Haftungsausschluss</h4>
-            <p>Diese Anwendung dient ausschließlich der Orientierung und Ausbildung. Grenzwerte, Formeln (Nadler, Gross, Henderson-Hasselbalch, Winter, Boston, Stewart/Figge, Fencl/Story) und Therapiehinweise sind vereinfacht. Klinische Entscheidungen und Dosierungen müssen stets eigenverantwortlich durch qualifiziertes Fachpersonal im klinischen Gesamtbild und nach lokalen Leitlinien erfolgen.</p>
-          </div>
-          <div class="res-box">
-            <h4>iPhone / iPad App-Ansicht (Home-Bildschirm)</h4>
-            <p>Öffne diese Seite in Safari auf dem iPhone/iPad → <strong>Teilen-Symbol</strong> → <strong>„Zum Home-Bildschirm“</strong>. Die Seite startet dann im Vollbildmodus wie eine native App.</p>
+            <p>Diese Anwendung dient ausschließlich der Orientierung und Ausbildung. Alle Dosierungs- und Rechenvorschläge gelten für hämodynamisch stabile Erwachsene und ersetzen nicht die individuelle ärztliche Titration nach klinischer Wirkung, Alter, ASA-Status, Komorbiditäten und Fachinformation. Kein Medizinprodukt.</p>
           </div>
         </div>
       </div>
     </div>
   </div>
 
+  <div id="abw_flyover" class="abw-flyover" role="tooltip">
+    <button type="button" class="abw-close" aria-label="Schließen" onclick="hideWeightFlyover(true)">×</button>
+    <div id="abw_flyover_content"></div>
+  </div>
+
   <footer>
-    Urheber &amp; Konzept: Autor – Weitergabe/Veröffentlichung nur nach Rücksprache &amp; Namensnennung | Kein Medizinprodukt
+    Urheber &amp; Konzept: Peter Siebrecht – Weitergabe/Veröffentlichung nur nach Rücksprache &amp; Namensnennung | Kein Medizinprodukt
   </footer>
 
   <script>
@@ -497,12 +628,42 @@
       }
     });
 
+    // Komma- und Punkt-kompatibles Zahlen-Parsing (für deutsche iPhone-Tastatur)
+    function num(v) {
+      if (v === "" || v === null || v === undefined) return NaN;
+      const cleaned = String(v).trim().replace(/\s+/g, '').replace(',', '.');
+      if (cleaned === "" || cleaned === "-" || cleaned === ".") return NaN;
+      return parseFloat(cleaned);
+    }
+
+    function fmt(v, dec=0) {
+      if (!isFinite(v)) return "–";
+      return v.toLocaleString("de-DE", { minimumFractionDigits: dec, maximumFractionDigits: dec });
+    }
+
+    function calcWeights(sex, h, tbw) {
+      const bmi = tbw / Math.pow(h / 100, 2);
+      const ibw = Math.max(35, sex === 'm' ? 50 + 0.91 * (h - 152.4) : 45.5 + 0.91 * (h - 152.4));
+      const lbw = sex === 'm'
+        ? (9270 * tbw) / (6680 + 216 * bmi)
+        : (9270 * tbw) / (8780 + 244 * bmi);
+      const abw = ibw + 0.4 * Math.max(0, tbw - ibw);
+      return { bmi, ibw, lbw, abw };
+    }
+
+    function syncFromBvToMeds() {
+      document.getElementById('med_sex').value = document.getElementById('bv_sex').value;
+      document.getElementById('med_height').value = document.getElementById('bv_height').value;
+      document.getElementById('med_tbw').value = document.getElementById('bv_weight').value;
+      calcMeds();
+    }
+
     // ==================== BLUTVERLUST & VOLUMEN ====================
     let bvRows = [];
 
     function resetBvDemo() {
       bvRows = [
-        { label: "Verlauf 1", hkt: 37.4, sauger: 350, spuel: 150, ek: 0, cs: 0, krist: 1000, koll: 0, ffp: 0, urin: 200 },
+        { label: "Verlauf 1", hkt: "37,4", sauger: "350", spuel: "150", ek: "0", cs: "0", krist: "1000", koll: "0", ffp: "0", urin: "200" },
         { label: "Verlauf 2", hkt: "", sauger: "", spuel: "", ek: "", cs: "", krist: "", koll: "", ffp: "", urin: "" },
         { label: "Verlauf 3", hkt: "", sauger: "", spuel: "", ek: "", cs: "", krist: "", koll: "", ffp: "", urin: "" },
         { label: "Verlauf 4", hkt: "", sauger: "", spuel: "", ek: "", cs: "", krist: "", koll: "", ffp: "", urin: "" }
@@ -524,32 +685,22 @@
         const tr = document.createElement('tr');
         tr.innerHTML = `
           <td><input type="text" value="${row.label}" enterkeyhint="next" style="text-align:left;min-width:85px;" oninput="bvRows[${idx}].label=this.value" /></td>
-          <td><input type="number" step="0.1" value="${row.hkt}" enterkeyhint="next" oninput="bvRows[${idx}].hkt=this.value;calcBV()" /></td>
+          <td><input type="text" inputmode="decimal" pattern="[0-9.,]*" value="${row.hkt}" enterkeyhint="next" oninput="bvRows[${idx}].hkt=this.value;calcBV()" /></td>
           <td id="bv_c_ev_${idx}">–</td>
           <td id="bv_c_dev_${idx}">–</td>
           <td id="bv_c_bv_${idx}">–</td>
-          <td><input type="number" step="10" value="${row.sauger}" enterkeyhint="next" oninput="bvRows[${idx}].sauger=this.value;calcBV()" /></td>
-          <td><input type="number" step="10" value="${row.spuel}" enterkeyhint="next" oninput="bvRows[${idx}].spuel=this.value;calcBV()" /></td>
+          <td><input type="text" inputmode="decimal" pattern="[0-9.,]*" value="${row.sauger}" enterkeyhint="next" oninput="bvRows[${idx}].sauger=this.value;calcBV()" /></td>
+          <td><input type="text" inputmode="decimal" pattern="[0-9.,]*" value="${row.spuel}" enterkeyhint="next" oninput="bvRows[${idx}].spuel=this.value;calcBV()" /></td>
           <td id="bv_c_netsaug_${idx}">–</td>
-          <td><input type="number" step="1" value="${row.ek}" enterkeyhint="next" oninput="bvRows[${idx}].ek=this.value;calcBV()" /></td>
-          <td><input type="number" step="10" value="${row.cs}" enterkeyhint="next" oninput="bvRows[${idx}].cs=this.value;calcBV()" /></td>
-          <td><input type="number" step="50" value="${row.krist}" enterkeyhint="next" oninput="bvRows[${idx}].krist=this.value;calcBV()" /></td>
-          <td><input type="number" step="50" value="${row.koll}" enterkeyhint="next" oninput="bvRows[${idx}].koll=this.value;calcBV()" /></td>
-          <td><input type="number" step="50" value="${row.ffp}" enterkeyhint="next" oninput="bvRows[${idx}].ffp=this.value;calcBV()" /></td>
-          <td><input type="number" step="10" value="${row.urin}" enterkeyhint="next" oninput="bvRows[${idx}].urin=this.value;calcBV()" /></td>
+          <td><input type="text" inputmode="decimal" pattern="[0-9.,]*" value="${row.ek}" enterkeyhint="next" oninput="bvRows[${idx}].ek=this.value;calcBV()" /></td>
+          <td><input type="text" inputmode="decimal" pattern="[0-9.,]*" value="${row.cs}" enterkeyhint="next" oninput="bvRows[${idx}].cs=this.value;calcBV()" /></td>
+          <td><input type="text" inputmode="decimal" pattern="[0-9.,]*" value="${row.krist}" enterkeyhint="next" oninput="bvRows[${idx}].krist=this.value;calcBV()" /></td>
+          <td><input type="text" inputmode="decimal" pattern="[0-9.,]*" value="${row.koll}" enterkeyhint="next" oninput="bvRows[${idx}].koll=this.value;calcBV()" /></td>
+          <td><input type="text" inputmode="decimal" pattern="[0-9.,]*" value="${row.ffp}" enterkeyhint="next" oninput="bvRows[${idx}].ffp=this.value;calcBV()" /></td>
+          <td><input type="text" inputmode="decimal" pattern="[0-9.,]*" value="${row.urin}" enterkeyhint="next" oninput="bvRows[${idx}].urin=this.value;calcBV()" /></td>
         `;
         tbody.appendChild(tr);
       });
-    }
-
-    function num(v) {
-      if (v === "" || v === null || v === undefined) return NaN;
-      return parseFloat(v);
-    }
-
-    function fmt(v, dec=0) {
-      if (!isFinite(v)) return "–";
-      return v.toLocaleString("de-DE", { minimumFractionDigits: dec, maximumFractionDigits: dec });
     }
 
     function calcBV() {
@@ -566,8 +717,11 @@
       const ekVolUnit = num(document.getElementById('bv_ek_vol').value) || 250;
       const ekHkt = (num(document.getElementById('bv_ek_hkt').value) || 60) / 100;
 
-      const bmi = w / Math.pow(h / 100, 2);
-      const ibw = age < 16 ? w : Math.max(35, sex === 'm' ? 50 + 0.91 * (h - 152.4) : 45.5 + 0.91 * (h - 152.4));
+      const wObj = calcWeights(sex, h, w);
+      const bmi = wObj.bmi;
+      const ibw = age < 16 ? w : wObj.ibw;
+      const lbw = age < 16 ? w : wObj.lbw;
+
       let effW = w;
       if (age >= 16 && (adjMode === 'on' || (adjMode === 'auto' && bmi > 30))) {
         effW = ibw + 0.4 * (w - ibw);
@@ -594,7 +748,9 @@
 
       document.getElementById('out_bmi').textContent = fmt(bmi, 1);
       document.getElementById('out_bmi_note').textContent = (age >= 16 && bmi > 30) ? "⚠ Adipositas (>30)" : "Normal/Übergewicht";
-      document.getElementById('out_eff_weight').textContent = fmt(effW, 1);
+      document.getElementById('out_ibw').textContent = fmt(ibw, 1) + " kg";
+      document.getElementById('out_lbw').textContent = fmt(lbw, 1) + " kg";
+      document.getElementById('out_eff_weight').textContent = fmt(effW, 1) + " kg";
       document.getElementById('out_weight_note').textContent = effW < w ? "Korrigiert (IBW+0,4×Δ)" : "Ist-Gewicht aktiv";
       document.getElementById('out_kof').textContent = fmt(kof, 2);
       document.getElementById('out_bv0').textContent = fmt(bv0, 0) + " ml";
@@ -719,25 +875,29 @@
         : '<span class="badge badge-warn">⚠ Oligurie (&lt; 0,5)</span>';
     }
 
-    // ==================== BGA (KLASSISCH & STEWART) ====================
+    // ==================== BGA (KLASSISCH, BE, OSMOLALITÄT, URIN & STEWART) ====================
     function resetBgaDemo() {
-      document.getElementById('bga_ph').value = "7.28";
+      document.getElementById('bga_ph').value = "7,28";
       document.getElementById('bga_pco2').value = "30";
       document.getElementById('bga_hco3').value = "14";
+      document.getElementById('bga_be_in').value = "";
       document.getElementById('bga_na').value = "140";
-      document.getElementById('bga_k').value = "3.2";
+      document.getElementById('bga_k').value = "3,2";
       document.getElementById('bga_cl').value = "116";
       document.getElementById('bga_alb').value = "17";
-      document.getElementById('bga_lac').value = "1.4";
+      document.getElementById('bga_lac').value = "1,4";
       document.getElementById('bga_ca').value = "";
       document.getElementById('bga_mg').value = "";
       document.getElementById('bga_phos').value = "";
       document.getElementById('bga_po2').value = "";
       document.getElementById('bga_fio2').value = "";
+      document.getElementById('bga_gluc').value = "";
+      document.getElementById('bga_bun').value = "";
+      document.getElementById('bga_osm_meas').value = "";
       document.getElementById('bga_una').value = "45";
       document.getElementById('bga_uk').value = "35";
       document.getElementById('bga_ucl').value = "110";
-      document.getElementById('bga_uph').value = "5.2";
+      document.getElementById('bga_uph').value = "5,2";
       calcBGA();
     }
 
@@ -745,6 +905,7 @@
       const ph = num(document.getElementById('bga_ph').value);
       const pco2 = num(document.getElementById('bga_pco2').value);
       const hco3 = num(document.getElementById('bga_hco3').value);
+      const beIn = num(document.getElementById('bga_be_in').value);
       const na = num(document.getElementById('bga_na').value);
       const k = num(document.getElementById('bga_k').value);
       const cl = num(document.getElementById('bga_cl').value);
@@ -755,6 +916,9 @@
       const phos = isNaN(num(document.getElementById('bga_phos').value)) ? 1.1 : num(document.getElementById('bga_phos').value);
       const po2 = num(document.getElementById('bga_po2').value);
       const fio2 = num(document.getElementById('bga_fio2').value);
+      const gluc = num(document.getElementById('bga_gluc').value);
+      const bun = num(document.getElementById('bga_bun').value);
+      const osmMeas = num(document.getElementById('bga_osm_meas').value);
       const una = num(document.getElementById('bga_una').value);
       const uk = num(document.getElementById('bga_uk').value);
       const ucl = num(document.getElementById('bga_ucl').value);
@@ -808,26 +972,53 @@
         kompTxt = `Erwarteter pCO₂: ${fmt(expPco2,1)} ±5 mmHg`;
       }
 
-      const be = 0.93 * (hco3 - 24.4 + 14.8 * (ph - 7.4));
+      const beCalc = 0.93 * (hco3 - 24.4 + 14.8 * (ph - 7.4));
+      const beActive = !isNaN(beIn) ? beIn : beCalc;
+      const beSource = !isNaN(beIn) ? `Eingegebener BE: <strong>${fmt(beIn, 1)} mmol/L</strong> (berechnet: ${fmt(beCalc, 1)})` : `Berechneter BE (Van Slyke): <strong>${fmt(beCalc, 1)} mmol/L</strong>`;
       const tObj = TEXTE[thKey] || { befund: code, therapie: "" };
 
+      // Oxygenierung
       let oxyHtml = "";
       if (!isNaN(po2) && !isNaN(fio2) && fio2 > 0) {
         const pf = po2 / fio2;
-        oxyHtml = `<div class="res-box"><h4>Oxygenierung</h4><p>P/F-Quotient: <strong>${fmt(pf, 0)} mmHg</strong> (${pf >= 400 ? "normal" : pf >= 200 ? "leicht–mäßig eingeschränkt" : "schwere Gasaustauschstörung"})</p></div>`;
+        oxyHtml = `<div class="res-box"><h4>Oxygenierung</h4><p>P/F-Quotient (Horovitz): <strong>${fmt(pf, 0)} mmHg</strong> (${pf >= 400 ? "normal" : pf >= 200 ? "leicht–mäßig eingeschränkt" : "schwere Gasaustauschstörung"})</p></div>`;
       }
 
+      // Osmolalität & Osmolalitätslücke
+      let osmHtml = "";
+      if (!isNaN(na) && (!isNaN(gluc) || !isNaN(bun) || !isNaN(osmMeas))) {
+        const gVal = isNaN(gluc) ? 0 : gluc;
+        const bVal = isNaN(bun) ? 0 : bun;
+        const osmCalc = 2 * na + (gVal / 18) + (bVal / 6);
+        let gapTxt = "";
+        if (!isNaN(osmMeas)) {
+          const og = osmMeas - osmCalc;
+          gapTxt = ` | Gemessen: <strong>${fmt(osmMeas, 1)} mOsm/kg</strong> → Osmolalitätslücke: <strong>${fmt(og, 1)} mOsm/kg</strong> ${og > 10 ? '<span class="badge badge-warn">⚠ &gt; 10 (toxische Alkohole/Osmole prüfen!)</span>' : '<span class="badge badge-ok">✓ Norm (≤ 10)</span>'}`;
+        }
+        osmHtml = `<div class="res-box"><h4>Osmolalität & Osmolalitätslücke</h4><p>Berechnet (2×Na + Gluk/18 + Harnstoff/6): <strong>${fmt(osmCalc, 1)} mOsm/kg</strong>${gapTxt}</p></div>`;
+      }
+
+      // Urindiagnostik (UAG + Urin-pH Kombination)
       let uagHtml = "";
       if (!isNaN(una) && !isNaN(uk) && !isNaN(ucl)) {
         const uag = una + uk - ucl;
-        uagHtml = `<div class="res-box"><h4>Urin-Anionenlücke (UAG)</h4><p>UAG = <strong>${fmt(uag, 1)} mmol/L</strong> (${uag < 0 ? "negativ → gastrointestinale/extrarenale HCO₃-Verluste" : "positiv → verminderte renale NH₄⁺-Ausscheidung / RTA"})${!isNaN(uph) ? ` | Urin-pH: <strong>${fmt(uph, 1)}</strong>` : ""}</p></div>`;
+        let uagKey = uag < 0 ? "UAG-" : "UAG+";
+        if (uag >= 0 && !isNaN(uph)) {
+          uagKey = uph > 5.5 ? "UAG+pH-hoch" : "UAG+pH-niedrig";
+        }
+        const uObj = TEXTE[uagKey];
+        uagHtml = `<div class="res-box"><h4>Urindiagnostik (UAG & Urin-pH)</h4>
+          <p>UAG (Na + K − Cl) = <strong>${fmt(uag, 1)} mmol/L</strong>${!isNaN(uph) ? ` | Urin-pH: <strong>${fmt(uph, 1)}</strong>` : ""}</p>
+          ${uObj ? `<p style="margin-top:4px;"><strong>${uObj.befund}</strong><br><span class="note">${uObj.therapie}</span></p>` : ""}
+        </div>`;
       }
 
       cDiv.innerHTML = `
         <div class="res-box"><h4>Diagnose</h4><p><strong>${tObj.befund}</strong></p></div>
-        <div class="res-box"><h4>Kompensation & Base Excess</h4><p>${kompTxt} | BE (Van Slyke): <strong>${fmt(be, 1)} mmol/L</strong></p></div>
-        <div class="res-box"><h4>Anionenlücke & Delta-Ratio</h4><p>${isNaN(ag) ? "Na und Cl eingeben" : `AG: <strong>${fmt(ag,1)}</strong> | AG albuminkorrigiert: <strong>${fmt(agKorr,1)} mmol/L</strong>${!isNaN(ratio) ? ` | Delta-Ratio: <strong>${fmt(ratio,2)}</strong>` : ""}`}</p></div>
+        <div class="res-box"><h4>Base Excess (BE) & Kompensation</h4><p>${beSource}<br>${kompTxt}</p></div>
+        <div class="res-box"><h4>Anionenlücke & Delta-Ratio</h4><p>${isNaN(ag) ? "Na und Cl eingeben" : `AG gemessen: <strong>${fmt(ag,1)}</strong> | AG albuminkorrigiert: <strong>${fmt(agKorr,1)} mmol/L</strong>${!isNaN(ratio) ? ` | Delta-Ratio: <strong>${fmt(ratio,2)}</strong>` : ""}`}</p></div>
         ${oxyHtml}
+        ${osmHtml}
         ${uagHtml}
         <div class="res-box" style="border-left-color:#1B365D; background:#EDF2F7;"><h4>Therapieansatz</h4><p>${tObj.therapie}</p></div>
       `;
@@ -849,7 +1040,7 @@
       const clEff = 102 - cl * 140 / na;
       const albEff = 0.25 * (42 - alb);
       const lacEff = -(lac - 1);
-      const uaEff = be - (fwEff + clEff + albEff + lacEff);
+      const uaEff = beActive - (fwEff + clEff + albEff + lacEff);
 
       const findings = [];
       if (pco2 > 45) findings.push("pCO2-hoch");
@@ -872,15 +1063,267 @@
       sDiv.innerHTML = `
         <div class="res-box"><h4>Stewart-Kennzahlen</h4>
           <p>SIDa: <strong>${fmt(sida,1)}</strong> | SIDe: <strong>${fmt(side,1)}</strong> | SIG: <strong>${fmt(sig,1)} mEq/L</strong></p>
-          <p style="margin-top:4px;font-size:0.82rem;">BE-Partition: Freies Wasser <strong>${fmt(fwEff,1)}</strong> | Chlorid <strong>${fmt(clEff,1)}</strong> | Albumin <strong>${fmt(albEff,1)}</strong> | Laktat <strong>${fmt(lacEff,1)}</strong> | UA-Effekt <strong>${fmt(uaEff,1)} mEq/L</strong></p>
+          <p style="margin-top:4px;font-size:0.82rem;">BE-Partition (Basis BE ${fmt(beActive,1)}): Freies Wasser <strong>${fmt(fwEff,1)}</strong> | Chlorid <strong>${fmt(clEff,1)}</strong> | Albumin <strong>${fmt(albEff,1)}</strong> | Laktat <strong>${fmt(lacEff,1)}</strong> | UA-Effekt <strong>${fmt(uaEff,1)} mEq/L</strong></p>
         </div>
         <div class="res-box"><h4>Relevante Befunde (Schwelle ±3 mEq/L, SIG &gt; 5)</h4>${fHtml}</div>
       `;
     }
 
+    // ==================== TAB 3: ANÄSTHESIE-DOSIERUNG (ERWACHSENE) ====================
+    const MED_DATA = [
+      {
+        name: "Propofol",
+        bolusRef: "LBW",
+        bolusMin: 1.5, bolusMax: 2.5, bolusUnit: "mg", bolusSchema: "1,5–2,5 mg/kg LBW",
+        infRef: "ABW",
+        infMin: 4.0, infMax: 10.0, infUnit: "mg/h", infSchema: "4–10 mg/kg ABW/h (TIVA)",
+        note: "Einleitung nach LBW (initiales Verteilungsvolumen); Erhaltung/TIVA nach ABW (IBW + 0,4×Δ) wegen hoher Lipophilie/Clearance."
+      },
+      {
+        name: "Thiopental",
+        bolusRef: "LBW",
+        bolusMin: 3.0, bolusMax: 5.0, bolusUnit: "mg", bolusSchema: "3–5 mg/kg LBW",
+        infRef: null,
+        infMin: 0, infMax: 0, infUnit: "", infSchema: "Keine Routine-Dauerinfusion",
+        note: "Einleitungsbolus nach LBW; bei starker Adipositas deutlich verlängerte kontextsensitive HWZ."
+      },
+      {
+        name: "Etomidate",
+        bolusRef: "LBW",
+        bolusMin: 0.2, bolusMax: 0.3, bolusUnit: "mg", bolusSchema: "0,2–0,3 mg/kg LBW",
+        infRef: null,
+        infMin: 0, infMax: 0, infUnit: "", infSchema: "Kontraindiziert (NNR-Suppression)",
+        note: "Einleitung nach LBW; kreislaufstabil, nur als Einmalbolus verwenden."
+      },
+      {
+        name: "Esketamin",
+        bolusRef: "IBW",
+        bolusMin: 0.5, bolusMax: 1.0, bolusUnit: "mg", bolusSchema: "0,5–1,0 mg/kg IBW (Narkose)",
+        infRef: "IBW",
+        infMin: 0.5, infMax: 2.0, infUnit: "mg/h", infSchema: "0,5–2,0 mg/kg IBW/h (Analgesie: 0,125–0,25 mg/kg IBW)",
+        note: "Analgetischer Subanästhesie-Bolus: 0,125–0,25 mg/kg IBW. Bezug auf IBW/LBW verhindert Überhang bei Adipositas."
+      },
+      {
+        name: "Dexmedetomidin",
+        bolusRef: "IBW",
+        bolusMin: 0.5, bolusMax: 1.0, bolusUnit: "µg", bolusSchema: "0,5–1,0 µg/kg IBW über 10 min",
+        infRef: "IBW",
+        infMin: 0.2, infMax: 0.7, infUnit: "µg/h", infSchema: "0,2–0,7 µg/kg IBW/h (max. 1,4)",
+        note: "Dosierung nach IBW (oder LBW); bei Adipositas erhöhte Bradykardie-/Hypotoniegefahr bei TBW-Dosierung."
+      },
+      {
+        name: "Remifentanil",
+        bolusRef: "LBW",
+        bolusMin: 0.5, bolusMax: 1.0, bolusUnit: "µg", bolusSchema: "0,5–1,0 µg/kg LBW (langsam ≥ 60 s)",
+        infRef: "LBW",
+        infMin: 0.05, infMax: 0.4, infUnit: "µg/min", infSchema: "0,05–0,4 µg/kg LBW/min",
+        note: "Klassisches LBW-Medikament (Minto-Modell): TBW führt zu schwerer Hypotonie und Thoraxrigidität."
+      },
+      {
+        name: "Fentanil",
+        bolusRef: "LBW",
+        bolusMin: 1.0, bolusMax: 3.0, bolusUnit: "µg", bolusSchema: "1–3 µg/kg LBW",
+        infRef: "LBW",
+        infMin: 1.0, infMax: 3.0, infUnit: "µg/h", infSchema: "1–3 µg/kg LBW/h",
+        note: "Initialbolus & Kurzinfusion nach LBW; bei längerer Infusion Akkumulation im Fettgewebe beachten."
+      },
+      {
+        name: "Alfentanil",
+        bolusRef: "LBW",
+        bolusMin: 10.0, bolusMax: 30.0, bolusUnit: "µg", bolusSchema: "10–30 µg/kg LBW",
+        infRef: "LBW",
+        infMin: 0.5, infMax: 1.5, infUnit: "µg/min", infSchema: "0,5–1,5 µg/kg LBW/min",
+        note: "Kleines Verteilungsvolumen, rascher Wirkeintritt; Dosierung nach LBW (bzw. IBW)."
+      },
+      {
+        name: "Sufentanil",
+        bolusRef: "LBW",
+        bolusMin: 0.15, bolusMax: 0.5, bolusUnit: "µg", bolusSchema: "0,15–0,5 µg/kg LBW",
+        infRef: "LBW",
+        infMin: 0.15, infMax: 0.5, infUnit: "µg/h", infSchema: "0,15–0,5 µg/kg LBW/h",
+        note: "Bolus & Erhaltung nach LBW; TBW-Dosierung verlängert die Aufwachzeit deutlich."
+      },
+      {
+        name: "Rocuronium",
+        bolusRef: "IBW",
+        bolusMin: 0.6, bolusMax: 1.0, bolusUnit: "mg", bolusSchema: "0,6 mg/kg IBW (RSI: 1,0–1,2 mg/kg IBW)",
+        infRef: "IBW",
+        infMin: 0.3, infMax: 0.6, infUnit: "mg/h", infSchema: "0,3–0,6 mg/kg IBW/h (nach TOF)",
+        note: "Hydrophil: strikt nach IBW dosieren; TBW verdoppelt die Wirkdauer ohne schnelleren Wirkeintritt."
+      },
+      {
+        name: "Cisatracurium",
+        bolusRef: "IBW",
+        bolusMin: 0.15, bolusMax: 0.2, bolusUnit: "mg", bolusSchema: "0,15–0,2 mg/kg IBW",
+        infRef: "IBW",
+        infMin: 0.06, infMax: 0.12, infUnit: "mg/h", infSchema: "0,06–0,12 mg/kg IBW/h (1–2 µg/kg/min)",
+        note: "Organunabhängige Hofmann-Elimination; Bezug auf IBW verhindert verlängerte Blockade."
+      },
+      {
+        name: "Succinylcholin",
+        bolusRef: "TBW",
+        bolusMin: 1.0, bolusMax: 1.5, bolusUnit: "mg", bolusSchema: "1,0–1,5 mg/kg TBW (max. ca. 150–200 mg)",
+        infRef: null,
+        infMin: 0, infMax: 0, infUnit: "", infSchema: "Keine Dauerinfusion (Phase-II-Block)",
+        note: "Ausnahme unter den Relaxanzien: Bezug auf TBW wegen erhöhter Plasmacholinesterase-Aktivität bei Adipositas."
+      },
+      {
+        name: "Sugammadex",
+        bolusRef: "ABW",
+        bolusMin: 2.0, bolusMax: 4.0, bolusUnit: "mg", bolusSchema: "2 mg/kg (TOF ≥ 2) | 4 mg/kg (PTC 1–2)",
+        infRef: null,
+        infMin: 0, infMax: 0, infUnit: "", infSchema: "Einmalbolus (Notfall-Reversierung: 16 mg/kg TBW)",
+        note: "Routine-Reversierung nach ABW (IBW + 0,4×Δ) bzw. TBW (Fachinfo); Notfall-Sofortreversierung 16 mg/kg TBW."
+      }
+    ];
+
+    const WEIGHT_INFO = {
+      IBW: {
+        title: "IBW (Ideales Körpergewicht)",
+        formula: "Männer: 50 + 0,91 × (Größe − 152,4) cm<br>Frauen: 45,5 + 0,91 × (Größe − 152,4) cm",
+        desc: "Größenabhängiges Normal-/Idealgewicht nach Devine. Wird vor allem bei hydrophilen oder eng therapeutischen Wirkstoffen mit begrenztem Verteilungsvolumen bei Adipositas genutzt (z. B. Rocuronium, Cisatracurium, Esketamin, Dexmedetomidin)."
+      },
+      LBW: {
+        title: "LBW (Lean Body Weight / Fettfreie Körpermasse)",
+        formula: "Männer: (9270 × TBW) / (6680 + 216 × BMI)<br>Frauen: (9270 × TBW) / (8780 + 244 × BMI)",
+        desc: "Fettfreie Körpermasse nach Janmahasatian. Entscheidend für Wirkstoffe, deren initiales Verteilungsvolumen oder Clearance primär an gut durchblutetes Gewebe und Muskulatur/Leber gekoppelt ist (z. B. Propofol-Einleitung, Remifentanil, Fentanil, Sufentanil, Alfentanil)."
+      },
+      ABW: {
+        title: "ABW (Adjusted Body Weight)",
+        formula: "<strong>ABW = IBW + 0,4 × (TBW − IBW)</strong> (bei TBW ≤ IBW: IBW)",
+        desc: "Mischgewicht zwischen idealem Körpergewicht (<strong>IBW</strong>) und tatsächlichem Gewicht (<strong>TBW</strong>). Verwendet bei Wirkstoffen, deren Verteilung oder Clearance bei Adipositas weder rein TBW noch rein IBW folgt (z. B. <strong>Propofol-Erhaltung/TIVA</strong>, <strong>Sugammadex-Routine</strong>; Notfall-Sugammadex 16 mg/kg nach TBW)."
+      }
+    };
+
+    function refBadge(ref) {
+      if (!ref) return "–";
+      let cls = "badge-lbw";
+      if (ref === "TBW") cls = "badge-tbw";
+      else if (ref === "IBW") cls = "badge-ibw";
+      else if (ref === "ABW") cls = "badge-abw";
+      return `<span class="badge ${cls}">${ref}</span>`;
+    }
+
+    let weightPinnedKey = null;
+    function renderWeightFlyoverContent(key) {
+      const info = WEIGHT_INFO[key] || WEIGHT_INFO.ABW;
+      const box = document.getElementById('abw_flyover_content');
+      if (box) {
+        box.innerHTML = `
+          <div><strong>${info.title}</strong></div>
+          <div style="margin-top:4px;">${info.formula}</div>
+          <div style="margin-top:5px;">${info.desc}</div>
+        `;
+      }
+    }
+    function positionFlyover(el, fly) {
+      const rect = el.getBoundingClientRect();
+      fly.classList.add('open');
+      const fRect = fly.getBoundingClientRect();
+      let top = rect.bottom + 8;
+      if (top + fRect.height > window.innerHeight - 10) {
+        top = Math.max(10, rect.top - fRect.height - 8);
+      }
+      let left = rect.left;
+      if (left + fRect.width > window.innerWidth - 12) {
+        left = Math.max(12, window.innerWidth - fRect.width - 12);
+      }
+      fly.style.top = top + 'px';
+      fly.style.left = left + 'px';
+    }
+    function showWeightFlyover(e, el, key) {
+      if (e) e.stopPropagation();
+      if (weightPinnedKey && weightPinnedKey !== key) return;
+      renderWeightFlyoverContent(key);
+      const fly = document.getElementById('abw_flyover');
+      positionFlyover(el, fly);
+    }
+    function hideWeightFlyover(force = false) {
+      if (force) weightPinnedKey = null;
+      if (weightPinnedKey) return;
+      const fly = document.getElementById('abw_flyover');
+      if (fly) fly.classList.remove('open');
+    }
+    function toggleWeightFlyover(e, el, key) {
+      if (e) e.stopPropagation();
+      const fly = document.getElementById('abw_flyover');
+      if (weightPinnedKey === key && fly.classList.contains('open')) {
+        weightPinnedKey = null;
+        fly.classList.remove('open');
+      } else {
+        weightPinnedKey = key;
+        renderWeightFlyoverContent(key);
+        positionFlyover(el, fly);
+      }
+    }
+    document.addEventListener('click', function(e) {
+      const fly = document.getElementById('abw_flyover');
+      if (fly && fly.classList.contains('open') && !fly.contains(e.target) && !e.target.closest('.abw-trigger')) {
+        weightPinnedKey = null;
+        fly.classList.remove('open');
+      }
+    });
+
+    function calcMeds() {
+      const sex = document.getElementById('med_sex').value;
+      const h = num(document.getElementById('med_height').value);
+      const tbw = num(document.getElementById('med_tbw').value);
+      const tbody = document.getElementById('meds_tbody');
+
+      if (isNaN(h) || isNaN(tbw) || h <= 0 || tbw <= 0) {
+        tbody.innerHTML = '<tr><td colspan="8">Bitte gültige Körpergröße und Gewicht eingeben.</td></tr>';
+        return;
+      }
+
+      const w = calcWeights(sex, h, tbw);
+      document.getElementById('med_out_bmi').textContent = fmt(w.bmi, 1);
+      document.getElementById('med_out_bmi_note').textContent = w.bmi > 30 ? "Adipositas (BMI > 30)" : (w.bmi >= 25 ? "Übergewicht" : "Normalgewicht");
+      document.getElementById('med_out_tbw').textContent = fmt(tbw, 1) + " kg";
+      document.getElementById('med_out_ibw').textContent = fmt(w.ibw, 1) + " kg";
+      document.getElementById('med_out_lbw').textContent = fmt(w.lbw, 1) + " kg";
+      document.getElementById('med_out_abw').textContent = fmt(w.abw, 1) + " kg";
+
+      const getW = (ref) => {
+        if (ref === "TBW") return tbw;
+        if (ref === "IBW") return w.ibw;
+        if (ref === "LBW") return w.lbw;
+        if (ref === "ABW") return w.abw;
+        return tbw;
+      };
+
+      tbody.innerHTML = MED_DATA.map(m => {
+        const bw = getW(m.bolusRef);
+        const decB = m.bolusUnit === "µg" ? 0 : 1;
+        const bLow = m.bolusMin * bw;
+        const bHigh = m.bolusMax * bw;
+        const bolusResult = `${fmt(bLow, decB)} – ${fmt(bHigh, decB)} ${m.bolusUnit}`;
+
+        let infResult = "–";
+        if (m.infRef) {
+          const iw = getW(m.infRef);
+          const decI = m.infUnit.startsWith("µg") ? 1 : 1;
+          const iLow = m.infMin * iw;
+          const iHigh = m.infMax * iw;
+          infResult = `${fmt(iLow, decI)} – ${fmt(iHigh, decI)} ${m.infUnit}`;
+        }
+
+        return `<tr>
+          <td><strong>${m.name}</strong></td>
+          <td>${refBadge(m.bolusRef)}</td>
+          <td>${m.bolusSchema}</td>
+          <td class="num">${bolusResult}</td>
+          <td>${refBadge(m.infRef)}</td>
+          <td>${m.infSchema}</td>
+          <td class="num">${infResult}</td>
+          <td><span class="note">${m.note}</span></td>
+        </tr>`;
+      }).join("");
+    }
+
     // Init
     resetBvDemo();
     calcBGA();
+    calcMeds();
   </script>
 </body>
 </html>
