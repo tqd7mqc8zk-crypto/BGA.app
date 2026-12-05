@@ -24,8 +24,11 @@ jobs:
           npx cap init "BGA und Volumenmanagment" com.bga.volumenmanagement --web-dir www
           npx cap add ios
           npx cap sync ios
+          SRC=$(ls icon.* 2>/dev/null | head -n 1)
           ICON=$(find ios/App/App/Assets.xcassets/AppIcon.appiconset -name "*.png" | head -n 1)
-          cp icon.png "$ICON"
+          if [ -n "$SRC" ]; then
+            sips -s format png -z 1024 1024 "$SRC" --out "$ICON"
+          fi
 
       - name: App bauen (ohne Signierung)
         run: |
