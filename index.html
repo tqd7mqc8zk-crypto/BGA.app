@@ -1,0 +1,886 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Klinische Rechner" />
+  <meta name="theme-color" content="#1B365D" />
+  <title>Klinische Rechner – Blutverlust, Volumen & BGA</title>
+  <style>
+    :root {
+      --navy-dark: #1B365D;
+      --navy-med: #2C5282;
+      --slate-sub: #E2E8F0;
+      --input-bg: #EBF8FF;
+      --input-border: #90CDF4;
+      --calc-bg: #F8FAFC;
+      --total-bg: #EDF2F7;
+      --border-gray: #CBD5E0;
+      --text-main: #1A202C;
+      --text-muted: #4A5568;
+      --ok-bg: #C6F6D5;
+      --ok-text: #22543D;
+      --warn-bg: #FED7D7;
+      --warn-text: #9B2C2C;
+      --info-bg: #FEFCBF;
+      --info-text: #744210;
+    }
+    * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Calibri, sans-serif; }
+    body { margin: 0; background: #F1F5F9; color: var(--text-main); padding-bottom: 40px; }
+    header {
+      background: var(--navy-dark); color: #fff; padding: 14px 18px;
+      position: sticky; top: 0; z-index: 100; box-shadow: 0 2px 8px rgba(0,0,0,0.18);
+    }
+    header h1 { margin: 0; font-size: 1.15rem; letter-spacing: 0.3px; }
+    header p { margin: 3px 0 0; font-size: 0.78rem; color: #CBD5E0; }
+    .tabs {
+      display: flex; background: var(--navy-med); overflow-x: auto;
+      border-bottom: 2px solid var(--navy-dark);
+    }
+    .tab-btn {
+      flex: 1; padding: 11px 14px; border: none; background: transparent;
+      color: #E2E8F0; font-weight: 600; font-size: 0.9rem; cursor: pointer;
+      white-space: nowrap; transition: 0.2s;
+    }
+    .tab-btn.active { background: #fff; color: var(--navy-dark); border-top: 3px solid #3182CE; }
+    .container { max-width: 1180px; margin: 16px auto; padding: 0 12px; }
+    .tab-content { display: none; }
+    .tab-content.active { display: block; }
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+    @media (max-width: 820px) { .grid-2 { grid-template-columns: 1fr; } }
+    .card {
+      background: #fff; border: 1px solid var(--border-gray); border-radius: 8px;
+      overflow: hidden; margin-bottom: 14px; box-shadow: 0 1px 3px rgba(0,0,0,0.06);
+    }
+    .card-hdr {
+      background: var(--navy-med); color: #fff; padding: 9px 14px;
+      font-weight: 700; font-size: 0.92rem; display: flex; justify-content: space-between; align-items: center;
+    }
+    .card-body { padding: 12px 14px; }
+    .form-row {
+      display: grid; grid-template-columns: 1.25fr 1.15fr 1.1fr; gap: 8px;
+      align-items: center; padding: 6px 0; border-bottom: 1px solid #EDF2F7; font-size: 0.88rem;
+    }
+    @media (max-width: 600px) {
+      .form-row { grid-template-columns: 1.1fr 1.1fr; }
+      .form-row .note { grid-column: 1 / -1; margin-top: -2px; }
+    }
+    .form-row:last-child { border-bottom: none; }
+    label { font-weight: 500; }
+    input, select {
+      width: 100%; padding: 7px 9px; border: 1px solid var(--input-border);
+      background: var(--input-bg); color: #0B5394; font-weight: 700;
+      border-radius: 5px; font-size: 0.92rem; text-align: right;
+    }
+    select { text-align: left; }
+    input:focus, select:focus { outline: 2px solid #3182CE; background: #fff; }
+    .urin-grid {
+      display: grid; grid-template-columns: 1fr 1fr; gap: 8px;
+    }
+    .urin-field {
+      display: flex; flex-direction: column; gap: 2px;
+    }
+    .urin-field span {
+      font-size: 0.73rem; font-weight: 700; color: var(--navy-dark); text-transform: uppercase;
+    }
+    .urin-field input {
+      min-width: 72px; padding: 7px 8px; font-size: 0.92rem;
+    }
+    .calc-val {
+      background: var(--calc-bg); border: 1px solid var(--border-gray);
+      padding: 6px 8px; border-radius: 5px; text-align: right; font-weight: 600;
+    }
+    .calc-val.highlight { background: var(--total-bg); color: var(--navy-dark); font-weight: 700; border-bottom: 2px solid var(--navy-dark); }
+    .note { font-size: 0.78rem; color: var(--text-muted); font-style: italic; }
+    .badge {
+      display: inline-block; padding: 4px 8px; border-radius: 5px; font-weight: 700; font-size: 0.82rem;
+    }
+    .badge-ok { background: var(--ok-bg); color: var(--ok-text); }
+    .badge-warn { background: var(--warn-bg); color: var(--warn-text); }
+    .badge-info { background: var(--info-bg); color: var(--info-text); }
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.83rem; }
+    th {
+      background: var(--slate-sub); color: var(--navy-dark); padding: 7px 6px;
+      border-bottom: 2px solid var(--navy-dark); text-align: center; white-space: nowrap;
+    }
+    td { padding: 5px 5px; border-bottom: 1px solid var(--border-gray); text-align: right; }
+    td:first-child { text-align: left; font-weight: 600; }
+    td input { padding: 5px 6px; font-size: 0.86rem; min-width: 68px; }
+    tr.total-row td { background: var(--total-bg); font-weight: 700; border-top: 2px solid var(--navy-dark); }
+    .btn {
+      background: var(--navy-med); color: #fff; border: none; padding: 7px 12px;
+      border-radius: 5px; font-weight: 600; font-size: 0.82rem; cursor: pointer;
+    }
+    .btn:hover { background: var(--navy-dark); }
+    .btn-outline { background: #fff; color: var(--navy-dark); border: 1px solid var(--navy-dark); }
+    .res-box {
+      background: var(--calc-bg); border-left: 4px solid var(--navy-med);
+      padding: 10px 12px; border-radius: 5px; margin-bottom: 10px;
+    }
+    .res-box h4 { margin: 0 0 4px; color: var(--navy-dark); font-size: 0.92rem; }
+    .res-box p { margin: 0; font-size: 0.86rem; line-height: 1.42; }
+    footer {
+      max-width: 1180px; margin: 20px auto 0; padding: 12px 14px; font-size: 0.78rem;
+      color: var(--text-muted); border-top: 1px solid var(--border-gray); text-align: center;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>KLINISCHE RECHNER – BLUTVERLUST, VOLUMEN & BGA</h1>
+    <p>Interne Orientierungs- & Entscheidungshilfe | Medical Navy & Slate CI</p>
+  </header>
+
+  <div class="tabs">
+    <button class="tab-btn active" onclick="switchTab('bv', this)">1. Blutverlust & Volumenbilanz</button>
+    <button class="tab-btn" onclick="switchTab('bga', this)">2. Blutgasanalyse (Klassisch & Stewart)</button>
+    <button class="tab-btn" onclick="switchTab('info', this)">3. Urheber & Hinweise</button>
+  </div>
+
+  <div class="container">
+    <!-- ==================== TAB 1: BLUTVERLUST & VOLUMEN ==================== -->
+    <div id="tab-bv" class="tab-content active">
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-hdr">1. Patientendaten & Ausgangswerte</div>
+          <div class="card-body">
+            <div class="form-row">
+              <label>Geschlecht</label>
+              <select id="bv_sex" onchange="calcBV()">
+                <option value="w" selected>weiblich (w)</option>
+                <option value="m">männlich (m)</option>
+              </select>
+              <span class="note">Nadler / IBW</span>
+            </div>
+            <div class="form-row">
+              <label>Alter (Jahre)</label>
+              <input type="number" id="bv_age" value="55" step="1" enterkeyhint="next" oninput="calcBV()" />
+              <span class="note">&lt; 16 J. = Pädiatrie</span>
+            </div>
+            <div class="form-row">
+              <label>Größe (cm)</label>
+              <input type="number" id="bv_height" value="163" step="1" enterkeyhint="next" oninput="calcBV()" />
+              <span class="note">Körpergröße</span>
+            </div>
+            <div class="form-row">
+              <label>Gewicht aktuell (kg)</label>
+              <input type="number" id="bv_weight" value="59" step="0.5" enterkeyhint="next" oninput="calcBV()" />
+              <span class="note">Ist-Gewicht (TBW)</span>
+            </div>
+            <div class="form-row">
+              <label>Adipositas-Korrektur</label>
+              <select id="bv_adj_mode" onchange="calcBV()">
+                <option value="auto" selected>Auto (ab BMI &gt; 30)</option>
+                <option value="on">Immer aktiv</option>
+                <option value="off">Aus (Ist-Gewicht)</option>
+              </select>
+              <span class="note">IBW + 0,4×Übergew.</span>
+            </div>
+            <div class="form-row">
+              <label>Hkt präoperativ (%)</label>
+              <input type="number" id="bv_hkt0" value="39.4" step="0.1" enterkeyhint="next" oninput="calcBV()" />
+              <span class="note">z. B. 39,4 %</span>
+            </div>
+            <div class="form-row">
+              <label>Hb präoperativ (g/dl)</label>
+              <input type="number" id="bv_hb0" value="13.2" step="0.1" enterkeyhint="next" oninput="calcBV()" />
+              <span class="note">Optional</span>
+            </div>
+            <div class="form-row">
+              <label>Ziel-Hkt (%)</label>
+              <input type="number" id="bv_hkt_target" value="25.0" step="0.5" enterkeyhint="next" oninput="calcBV()" />
+              <span class="note">Kritischer Hkt</span>
+            </div>
+            <div class="form-row">
+              <label>OP-Dauer (Stunden)</label>
+              <input type="number" id="bv_hours" value="1.0" step="0.5" enterkeyhint="next" oninput="calcBV()" />
+              <span class="note">Für Perspiratio/Diurese</span>
+            </div>
+            <div class="form-row">
+              <label>OP-Invasivität</label>
+              <select id="bv_op_type" onchange="calcBV()">
+                <option value="0.5">Klein / minimal-invasiv (0,5 ml/kg/h)</option>
+                <option value="1.0" selected>Mittel / offen (1,0 ml/kg/h)</option>
+                <option value="2.0">Groß / Laparotomie (2,0 ml/kg/h)</option>
+              </select>
+              <span class="note">Perspiratio-Faktor</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-hdr">2. Berechnete Ausgangswerte & Parameter</div>
+          <div class="card-body">
+            <div class="form-row">
+              <label>BMI (kg/m²)</label>
+              <div class="calc-val" id="out_bmi">–</div>
+              <span class="note" id="out_bmi_note">–</span>
+            </div>
+            <div class="form-row">
+              <label>Maßgebliches Gewicht (kg)</label>
+              <div class="calc-val" id="out_eff_weight">–</div>
+              <span class="note" id="out_weight_note">–</span>
+            </div>
+            <div class="form-row">
+              <label>KOF Mosteller (m²)</label>
+              <div class="calc-val" id="out_kof">–</div>
+              <span class="note">√(cm × kg / 3600)</span>
+            </div>
+            <div class="form-row">
+              <label>Blutvolumen präop aktiv (ml)</label>
+              <div class="calc-val highlight" id="out_bv0">–</div>
+              <span class="note" id="out_bv_method">Nadler / Pädiatrie</span>
+            </div>
+            <div class="form-row">
+              <label>Blutvolumen KOF-Vergleich (ml)</label>
+              <div class="calc-val" id="out_bv_kof">–</div>
+              <span class="note">KOF × 2245</span>
+            </div>
+            <div class="form-row">
+              <label>Erythrozytenvolumen EV präop (ml)</label>
+              <div class="calc-val highlight" id="out_ev0">–</div>
+              <span class="note">BV × Hkt präop</span>
+            </div>
+            <div class="form-row">
+              <label>Tolerierbarer BV (20 % BV, ml)</label>
+              <div class="calc-val" id="out_tol_bv">–</div>
+              <span class="note">20 % vom aktiven BV</span>
+            </div>
+            <div class="form-row">
+              <label>Max. BV bis Ziel-Hkt (ml)</label>
+              <div class="calc-val highlight" id="out_max_bv">–</div>
+              <span class="note">Nach Gross-Formel</span>
+            </div>
+            <div class="form-row">
+              <label>EK-Volumen / EK-Hkt</label>
+              <div style="display:flex; gap:6px;">
+                <input type="number" id="bv_ek_vol" value="250" step="10" enterkeyhint="next" oninput="calcBV()" title="ml pro EK" />
+                <input type="number" id="bv_ek_hkt" value="60" step="1" enterkeyhint="next" oninput="calcBV()" title="EK Hkt %" />
+              </div>
+              <span class="note">ml/Beutel | Hkt %</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-hdr">
+          <span>3. Intraoperativer Verlauf</span>
+          <div>
+            <button class="btn btn-outline" onclick="addBvRow()">+ Zeile</button>
+            <button class="btn btn-outline" onclick="resetBvDemo()">Beispielwerte</button>
+          </div>
+        </div>
+        <div class="card-body table-wrap">
+          <table id="bv_table">
+            <thead>
+              <tr>
+                <th>Messpunkt</th>
+                <th>Hkt (%)</th>
+                <th>EV intraop (ml)</th>
+                <th>ΔEV (ml)</th>
+                <th>BV ohne EK (ml)</th>
+                <th>Sauger/Tücher (ml)</th>
+                <th>Spülung (ml)</th>
+                <th>Netto-Sauger (ml)</th>
+                <th>EK (Beutel)</th>
+                <th>Cell-Saver (ml)</th>
+                <th>Kristalloid (ml)</th>
+                <th>Kolloid (ml)</th>
+                <th>FFP (ml)</th>
+                <th>Urin (ml)</th>
+              </tr>
+            </thead>
+            <tbody id="bv_tbody"></tbody>
+            <tfoot>
+              <tr class="total-row" id="bv_tfoot"></tr>
+            </tfoot>
+          </table>
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-hdr">4. Gesamt-Blutverlust & Transfusions-Status</div>
+          <div class="card-body">
+            <div class="form-row">
+              <label>Hkt-Mittelwert (Präop–aktuell)</label>
+              <div class="calc-val" id="res_hkt_mean">–</div>
+              <span class="note">Basis für Gesamt-BV</span>
+            </div>
+            <div class="form-row">
+              <label>Zugeführtes EV (EK + Cell-Saver)</label>
+              <div class="calc-val" id="res_ev_in">–</div>
+              <span class="note" id="res_ek_vol_note">–</span>
+            </div>
+            <div class="form-row">
+              <label>Tatsächlicher ΔEV gesamt (ml)</label>
+              <div class="calc-val highlight" id="res_dev_tot">–</div>
+              <span class="note">ΔEV brutto + EV-Zufuhr</span>
+            </div>
+            <div class="form-row">
+              <label>Geschätzter Gesamt-BV (ml)</label>
+              <div class="calc-val highlight" id="res_bv_tot">–</div>
+              <span id="res_bv_badge">–</span>
+            </div>
+            <div class="form-row">
+              <label>Sichtbarer Netto-Sauger (ml)</label>
+              <div class="calc-val" id="res_sauger_net">–</div>
+              <span class="note">Sauger abzgl. Spülung</span>
+            </div>
+            <div class="form-row">
+              <label>Rest-Reserve bis Ziel-Hkt (ml)</label>
+              <div class="calc-val highlight" id="res_reserve">–</div>
+              <span class="note">Positiv = Reserve</span>
+            </div>
+            <div class="form-row">
+              <label>Geschätzter aktueller Hb (g/dl)</label>
+              <div class="calc-val" id="res_hb_est">–</div>
+              <span class="note">Hochrechnung</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-hdr">5. Volumenbilanz & Diurese-Check</div>
+          <div class="card-body">
+            <div class="form-row">
+              <label>Einfuhr gesamt brutto (ml)</label>
+              <div class="calc-val" id="vol_in">–</div>
+              <span class="note">Krist.+Koll.+FFP+EK/CS</span>
+            </div>
+            <div class="form-row">
+              <label>Ausfuhr: Perspiratio (ml)</label>
+              <div class="calc-val" id="vol_persp">–</div>
+              <span class="note">Gewicht × h × Faktor</span>
+            </div>
+            <div class="form-row">
+              <label>Ausfuhr: Urin + Blutverlust (ml)</label>
+              <div class="calc-val" id="vol_urin_bv">–</div>
+              <span class="note">Urin + Gesamt-BV</span>
+            </div>
+            <div class="form-row">
+              <label>Ausfuhr gesamt (ml)</label>
+              <div class="calc-val highlight" id="vol_out">–</div>
+              <span class="note">Persp. + Urin + BV</span>
+            </div>
+            <div class="form-row">
+              <label>Netto-Volumenbilanz brutto (ml)</label>
+              <div class="calc-val highlight" id="vol_net">–</div>
+              <span class="note">Einfuhr − Ausfuhr</span>
+            </div>
+            <div class="form-row">
+              <label>Intravasale Netto-Bilanz (ml)</label>
+              <div class="calc-val highlight" id="vol_intra">–</div>
+              <span class="note">Kristalloid 25 % gewichtet</span>
+            </div>
+            <div class="form-row">
+              <label>Stunden-Diurese (ml/kg/h)</label>
+              <div class="calc-val highlight" id="vol_diurese">–</div>
+              <span id="vol_diurese_badge">–</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ==================== TAB 2: BGA (KLASSISCH & STEWART) ==================== -->
+    <div id="tab-bga" class="tab-content">
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-hdr">
+            <span>BGA-Eingabe (Klassisch & Stewart)</span>
+            <button class="btn btn-outline" onclick="resetBgaDemo()">Beispiel-BGA</button>
+          </div>
+          <div class="card-body">
+            <div class="form-row"><label>pH (7,35–7,45)</label><input type="number" id="bga_ph" value="7.28" step="0.01" enterkeyhint="next" oninput="calcBGA()" /><span class="note">Pflicht</span></div>
+            <div class="form-row"><label>pCO₂ mmHg (35–45)</label><input type="number" id="bga_pco2" value="30" step="0.5" enterkeyhint="next" oninput="calcBGA()" /><span class="note">Pflicht</span></div>
+            <div class="form-row"><label>HCO₃⁻ mmol/L (22–26)</label><input type="number" id="bga_hco3" value="14" step="0.5" enterkeyhint="next" oninput="calcBGA()" /><span class="note">Pflicht</span></div>
+            <div class="form-row"><label>Natrium mmol/L (135–145)</label><input type="number" id="bga_na" value="140" step="1" enterkeyhint="next" oninput="calcBGA()" /><span class="note">Für AG & Stewart</span></div>
+            <div class="form-row"><label>Kalium mmol/L (3,5–5,0)</label><input type="number" id="bga_k" value="3.2" step="0.1" enterkeyhint="next" oninput="calcBGA()" /><span class="note">Für Stewart</span></div>
+            <div class="form-row"><label>Chlorid mmol/L (98–107)</label><input type="number" id="bga_cl" value="116" step="1" enterkeyhint="next" oninput="calcBGA()" /><span class="note">Für AG & Stewart</span></div>
+            <div class="form-row"><label>Albumin g/L (35–50)</label><input type="number" id="bga_alb" value="17" step="1" enterkeyhint="next" oninput="calcBGA()" /><span class="note">AG-Korr. & Atot</span></div>
+            <div class="form-row"><label>Laktat mmol/L (0,5–1,8)</label><input type="number" id="bga_lac" value="1.4" step="0.1" enterkeyhint="next" oninput="calcBGA()" /><span class="note">Für Stewart</span></div>
+            <div class="form-row"><label>Ca²⁺ ionisiert (leer = 1,2)</label><input type="number" id="bga_ca" placeholder="1.20" step="0.01" enterkeyhint="next" oninput="calcBGA()" /><span class="note">Optional (mmol/L)</span></div>
+            <div class="form-row"><label>Mg²⁺ ionisiert (leer = 0,55)</label><input type="number" id="bga_mg" placeholder="0.55" step="0.01" enterkeyhint="next" oninput="calcBGA()" /><span class="note">Optional (mmol/L)</span></div>
+            <div class="form-row"><label>Phosphat (leer = 1,1)</label><input type="number" id="bga_phos" placeholder="1.10" step="0.05" enterkeyhint="next" oninput="calcBGA()" /><span class="note">Optional (mmol/L)</span></div>
+            <div class="form-row"><label>pO₂ / FiO₂ (optional)</label>
+              <div style="display:flex; gap:6px;">
+                <input type="number" id="bga_po2" placeholder="pO2" step="1" enterkeyhint="next" oninput="calcBGA()" />
+                <input type="number" id="bga_fio2" placeholder="0.21" step="0.01" enterkeyhint="next" oninput="calcBGA()" />
+              </div>
+              <span class="note">mmHg | 0,21–1,0</span>
+            </div>
+            <div class="form-row"><label>Urin Na / K / Cl / pH</label>
+              <div class="urin-grid">
+                <div class="urin-field"><span>Urin Na (mmol/L)</span><input type="number" id="bga_una" value="45" enterkeyhint="next" oninput="calcBGA()" /></div>
+                <div class="urin-field"><span>Urin K (mmol/L)</span><input type="number" id="bga_uk" value="35" enterkeyhint="next" oninput="calcBGA()" /></div>
+                <div class="urin-field"><span>Urin Cl (mmol/L)</span><input type="number" id="bga_ucl" value="110" enterkeyhint="next" oninput="calcBGA()" /></div>
+                <div class="urin-field"><span>Urin pH</span><input type="number" id="bga_uph" value="5.2" step="0.1" enterkeyhint="done" oninput="calcBGA()" /></div>
+              </div>
+              <span class="note">Optional (UAG)</span>
+            </div>
+          </div>
+        </div>
+
+        <div>
+          <div class="card">
+            <div class="card-hdr">A) Klassischer Ansatz (Henderson-Hasselbalch)</div>
+            <div class="card-body" id="bga_classic_out"></div>
+          </div>
+
+          <div class="card">
+            <div class="card-hdr">B) Stewart-Ansatz (physikochemisch)</div>
+            <div class="card-body" id="bga_stewart_out"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ==================== TAB 3: URHEBER & HINWEISE ==================== -->
+    <div id="tab-info" class="tab-content">
+      <div class="card">
+        <div class="card-hdr">Urheberrecht, Nutzung & Medizinischer Hinweis</div>
+        <div class="card-body">
+          <div class="res-box">
+            <h4>Urheberschaft & Idee</h4>
+            <p>Konzept, Struktur und Ausgangsblätter stammen vom Autor. Interne klinische/berufliche Orientierungshilfe – keine Weitergabe oder Veröffentlichung ohne Rücksprache und ausdrückliche Namensnennung.</p>
+          </div>
+          <div class="res-box">
+            <h4>Medizinischer Haftungsausschluss</h4>
+            <p>Diese Anwendung dient ausschließlich der Orientierung und Ausbildung. Grenzwerte, Formeln (Nadler, Gross, Henderson-Hasselbalch, Winter, Boston, Stewart/Figge, Fencl/Story) und Therapiehinweise sind vereinfacht. Klinische Entscheidungen und Dosierungen müssen stets eigenverantwortlich durch qualifiziertes Fachpersonal im klinischen Gesamtbild und nach lokalen Leitlinien erfolgen.</p>
+          </div>
+          <div class="res-box">
+            <h4>iPhone / iPad App-Ansicht (Home-Bildschirm)</h4>
+            <p>Öffne diese Seite in Safari auf dem iPhone/iPad → <strong>Teilen-Symbol</strong> → <strong>„Zum Home-Bildschirm“</strong>. Die Seite startet dann im Vollbildmodus wie eine native App.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <footer>
+    Urheber &amp; Konzept: Autor – Weitergabe/Veröffentlichung nur nach Rücksprache &amp; Namensnennung | Kein Medizinprodukt
+  </footer>
+
+  <script>
+    const TEXTE = {"FEHLT": {"befund": "Eingabe unvollständig", "therapie": "pH, pCO2 und HCO3 im Blatt „Eingabe“ ausfüllen."}, "INK": {"befund": "Widersprüchliche Werte (pH, pCO2 und HCO3 passen nicht zusammen)", "therapie": "Eingabe prüfen: Einheiten (mmHg statt kPa), Dezimalstellen, Probenfehler (Luftblasen, venös statt arteriell, Verzögerung). Plausibilitätscheck im Blatt Klassisch beachten. Ggf. BGA wiederholen."}, "NORM": {"befund": "Unauffälliger Säure-Basen-Status", "therapie": "Keine säure-basen-spezifische Therapie nötig. Bei klinischem Verdacht trotzdem Anionenlücke, Laktat und Elektrolyte beurteilen – ein normaler pH schließt eine gemischte Störung nicht aus."}, "NPH": {"befund": "Normaler pH bei auffälligem pCO2/HCO3 (kompensierte oder gemischte Störung)", "therapie": "Abklären: (a) vollständig kompensierte chronische Störung, (b) gegenläufige gemischte Störung (z. B. HAGMA + metabolische Alkalose bei Erbrechen; Azidose + respiratorische Alkalose bei Sepsis/Salicylat). Anionenlücke, Delta-Ratio und Laktat beurteilen; Grunderkrankung behandeln."}, "MAZ": {"befund": "Metabolische Azidose", "therapie": "Anionenlücke (Na und Cl eingeben) berechnen, um hochgradige (HAGMA) von hyperchlorämischer Azidose (NAGMA) zu unterscheiden; Ursache suchen und behandeln."}, "MAZ-HAG": {"befund": "Metabolische Azidose mit erhöhter albuminkorrigierter Anionenlücke (HAGMA)", "therapie": "1) Ursache behandeln: Laktat (Hypoperfusion/Schock: Volumen, Vasopressoren, Fokussanierung), Ketoazidose (Insulin, Volumen, Kalium- und Phosphatkontrolle), Urämie (Nierenersatz), Intoxikation (Methanol/Ethylenglykol: Fomepizol ± Dialyse; Salicylat: Alkalisierung/Dialyse). 2) Delta-Ratio auf Begleitstörung prüfen. 3) Natriumbikarbonat nur zurückhaltend (z. B. bei pH ≤ 7,2 mit akuter Nierenschädigung erwägen, BICAR-ICU). 4) Kalium, ionisiertes Calcium, Magnesium kontrollieren. 5) BGA-Kontrolle in 1–2 h."}, "MAZ-NAG": {"befund": "Metabolische Azidose mit normaler Anionenlücke (hyperchlorämisch, NAGMA)", "therapie": "Ursachen: enterale Bikarbonatverluste (Diarrhö, Fisteln), renal-tubuläre Azidose, große Mengen NaCl 0,9 %, Azetazolamid. Therapie: Ursache beseitigen; NaCl 0,9 % durch balancierte Vollelektrolytlösung ersetzen; Verluste und Kalium ausgleichen; bei chronischer Azidose orale Alkalitherapie (Bikarbonat/Citrat). Urin-Anionenlücke zur Differenzierung renal vs. gastrointestinal."}, "MALK": {"befund": "Metabolische Alkalose", "therapie": "Chlorid-sensitiv (Urin-Cl < 20 mmol/L: Erbrechen, Magensonde, Diuretika): Volumen mit NaCl 0,9 %, Kalium (KCl) und Magnesium ausgleichen, PPI bei Magensaftverlust. Chlorid-resistent (Urin-Cl > 20: Hyperaldosteronismus, Cushing, schwere Hypokaliämie): Kalium ausgleichen, Aldosteronantagonist, Ursache abklären. Bei Volumenüberladung ggf. Azetazolamid. Bei schwerer Alkalose (pH > 7,6) nur intensivmedizinisch (z. B. Dialyse)."}, "RAZ": {"befund": "Respiratorische Azidose (Hyperkapnie)", "therapie": "Ursache der Hypoventilation behandeln: Atemwegsobstruktion (COPD, Asthma: Bronchodilatatoren, Steroide), Opioide/Sedativa (Antagonisierung), neuromuskuläre Erkrankung, Erschöpfung, Pneumonie, Lungenödem. Atemwege sichern; NIV bei akuter hyperkapnischer Insuffizienz (z. B. COPD mit pH < 7,35), sonst Intubation/Beatmung. Kontrollierte O2-Gabe (bei COPD Ziel-SpO2 88–92 %). Bikarbonat meist nicht indiziert. BGA-Kontrolle nach 1–2 h."}, "RALK": {"befund": "Respiratorische Alkalose (Hyperventilation)", "therapie": "Ursache suchen: Schmerz, Angst, Hypoxie, Lungenembolie, Pneumonie, Sepsis, Salicylat-Intoxikation, ZNS-Erkrankung, Schwangerschaft, Leberinsuffizienz, Überventilation unter Beatmung. Hypoxie korrigieren, Analgesie/Beruhigung, Beatmung anpassen (Atemfrequenz/Atemminutenvolumen senken). Rückatmung in Tüte nicht empfohlen. Ionisiertes Calcium, Kalium, Phosphat kontrollieren (Tetanie, Rhythmusstörungen)."}, "GAZ": {"befund": "Gemischte Azidose (respiratorisch + metabolisch)", "therapie": "Ventilation sichern (NIV/Intubation) UND metabolische Ursache behandeln (Laktat, Ketone, Nierenversagen). Bikarbonat nur zurückhaltend. Kreislauf, Oxygenierung und Atemarbeit überwachen; engmaschige BGA-Kontrollen (ca. 30–60 min)."}, "GALK": {"befund": "Gemischte Alkalose (respiratorisch + metabolisch)", "therapie": "Beide Komponenten adressieren: Hyperventilation/Überbeatmung reduzieren, metabolische Alkalose (Volumen/Chlorid, Kalium, Magnesium) behandeln. Hypokaliämie, Hypokalzämie (ionisiert) und Rhythmusstörungen überwachen."}, "pCO2-hoch": {"befund": "Respiratorische Azidose (pCO2 erhöht) – bei metabolischer Alkalose ggf. Kompensation", "therapie": "Ventilation verbessern (Atemwege, NIV/Beatmung), Ursache der Hypoventilation behandeln; kontrollierte O2-Gabe bei COPD."}, "pCO2-niedrig": {"befund": "Respiratorische Alkalose (pCO2 erniedrigt) – bei metabolischer Azidose meist Kompensation", "therapie": "Bei metabolischer Azidose ist ein niedriger pCO2 meist die erwünschte Kompensation (Winter-Formel im Blatt Klassisch prüfen) und nicht zu 'behandeln'. Primäre Hyperventilation: Ursache behandeln (Schmerz, Hypoxie, Lungenembolie, Sepsis, Salicylat); Beatmung anpassen."}, "FW-Überschuss": {"befund": "Verdünnungsazidose (Hyponatriämie / Überschuss an freiem Wasser)", "therapie": "Natriumstörung nach Volumenstatus und Ursache behandeln (SIADH, Herzinsuffizienz, Diuretika); Korrekturgeschwindigkeit begrenzen (ca. ≤ 8–10 mmol/L in 24 h, Gefahr osmotische Demyelinisierung); Freiwasserrestriktion bei Eu-/Hypervolämie."}, "FW-Defizit": {"befund": "Kontraktionsalkalose (Hypernatriämie / Freiwasserdefizit) – Chlorid-Effekt separat beachten", "therapie": "Freiwasserdefizit ersetzen (enteral Wasser oder G5 %), Natrium langsam senken (ca. ≤ 10 mmol/L in 24 h), Ursache behandeln (Diabetes insipidus, Verluste)."}, "Cl-hoch": {"befund": "Hyperchlorämische Azidose (Chlorid relativ zu Natrium erhöht)", "therapie": "Chloridlast senken: NaCl 0,9 % durch balancierte Lösungen (Ringer-Acetat/-Laktat) ersetzen; Ursache (Diarrhö, tubuläre Azidose) behandeln; bei persistierender Azidose Alkali (Bikarbonat/Citrat) erwägen."}, "Cl-niedrig": {"befund": "Hypochlorämische Alkalose (Chloridverlust)", "therapie": "Chlorid ersetzen (NaCl 0,9 %, KCl), Verluste stoppen (Erbrechen/Magensonde, Schleifendiuretika), Kalium und Magnesium ausgleichen; Azetazolamid bei Volumenüberladung erwägen."}, "Alb-niedrig": {"befund": "Hypoalbuminämische Alkalose (Albumin erniedrigt)", "therapie": "Meist keine spezifische Therapie – maskiert aber eine echte Azidose (Anionenlücke und SIG albuminkorrigiert beurteilen). Grunderkrankung behandeln; Albumin-Substitution nur bei klarer Indikation."}, "Alb-hoch": {"befund": "Hyperalbuminämie (Azidose-Beitrag)", "therapie": "Meist Hämokonzentration: Volumenstatus beurteilen und Flüssigkeit ersetzen."}, "Laktat-erhöht": {"befund": "Laktatazidose (Laktat > 2 mmol/L)", "therapie": "Ursache suchen: Hypoperfusion/Schock (Volumen, Vasopressoren, Sepsis: Fokussanierung und Antibiose), Hypoxie, Medikamente (z. B. Metformin), Leberversagen, Krampfanfall. Laktatverlauf kontrollieren (Clearance). Bikarbonat nur zurückhaltend."}, "Laktat-schwer": {"befund": "Schwere Laktatazidose (Laktat ≥ 4 mmol/L)", "therapie": "Dringliche Abklärung und Therapie: Schock/Hypoperfusion erkennen und behandeln, Sepsis-Bündel, Fokussuche, Laktat-Kontrolle nach 2 h; Intensivstation erwägen. Bikarbonat nur zurückhaltend."}, "UA": {"befund": "Unbekannte/ungemessene Anionen (SIG bzw. UA-Effekt auffällig)", "therapie": "Mögliche Ursachen: Ketoazidose (Insulin, Volumen, Kalium/Phosphat; β-Hydroxybutyrat bestimmen), Urämie (Nierenersatz), Intoxikation (Methanol/Ethylenglykol/Salicylat: Antidot bzw. Dialyse nach Toxikologie, Osmolalitätslücke bestimmen)."}, "OG": {"befund": "Erhöhte Osmolalitätslücke (> 10 mOsm/kg)", "therapie": "Hinweis auf nicht gemessene osmotisch aktive Substanzen: Methanol, Ethylenglykol, Isopropanol, Propylenglykol (z. B. Lorazepam-Infusion), Mannitol/Glycerin; mäßig erhöht auch bei Keto-/Laktatazidose, Schock, Niereninsuffizienz. Bei erhöhter Anionenlücke + Osmolalitätslücke toxische Alkohole ausschließen: Giftinformationszentrum/Toxikologie kontaktieren, Spiegel bestimmen, Antidot-/Dialyseindikation ärztlich prüfen."}, "UAG-": {"befund": "Negative Urin-Anionenlücke → intakte renale NH4⁺-Ausscheidung (gastrointestinale/extrarenale HCO3-Verluste)", "therapie": "Typisch bei Diarrhö, Fisteln, Laxanzien. Verluste behandeln, mit balancierter Vollelektrolytlösung ersetzen, Kalium kontrollieren."}, "UAG+": {"befund": "Positive Urin-Anionenlücke → verminderte renale NH4⁺-Ausscheidung (renal-tubuläre Azidose, Hypoaldosteronismus)", "therapie": "Urin-pH und Kalium einordnen (distale RTA Typ 1 meist hypokaliämisch, Typ 4 hyperkaliämisch); nephrologische Abklärung; Alkalitherapie (Bikarbonat/Citrat) und Kaliumausgleich nach Typ. Aussagekraft eingeschränkt bei Ketonurie, Volumenmangel (Urin-Na < 25 mmol/L) oder Diuretika."}, "Phosphat-hoch": {"befund": "Hyperphosphatämie (Atot erhöht, Azidose-Beitrag)", "therapie": "Niereninsuffizienz abklären; Phosphatbinder bzw. Dialyse bei Indikation."}, "MAZ-MIX": {"befund": "Metabolische Azidose, gemischt: hyperchlorämischer Anteil (NAGMA) plus möglicher Anteil mit erhöhter albuminkorrigierter Anionenlücke (HAGMA). Die gemessene AG kann durch Hypoalbuminämie normal erscheinen", "therapie": "Beide Komponenten abklären. NAGMA-Anteil: enterale Bikarbonatverluste (Diarrhö, Fisteln), renal-tubuläre Azidose, große Mengen NaCl 0,9 % → durch balancierte Vollelektrolytlösung ersetzen; Urin-Anionenlücke und Urin-pH zur Differenzierung. HAGMA-Anteil: nicht gemessene Anionen suchen (Laktat, Ketone/β-Hydroxybutyrat, Urämie, Toxine, D-Laktat; Osmolalitätslücke); bei Hypoalbuminämie die Anionenlücke immer albuminkorrigiert und den SIG (Stewart) beurteilen. Kalium kontrollieren und ausgleichen – eine Hypokaliämie kann sich bei Korrektur der Azidose verstärken. Alkalitherapie (Bikarbonat/Citrat) bei ausgeprägter NAGMA-Komponente erwägen, bei HAGMA zurückhaltend. BGA-Kontrolle in 1–2 h."}, "UAG+pH-hoch": {"befund": "Positive Urin-Anionenlücke bei Urin-pH > 5,5 → distale renal-tubuläre Azidose (Typ 1) wahrscheinlich", "therapie": "Typisch mit Hypokaliämie und Hyperchlorämie (ggf. Nephrokalzinose/Steine). Ausschließen: Urease-bildender Harnwegsinfekt, Bikarbonat-/Citratgabe. Nephrologische Abklärung; Alkalitherapie (Bikarbonat/Citrat) und Kaliumausgleich; Kalium vor und während der Korrektur der Azidose kontrollieren. Aussagekraft eingeschränkt bei Ketonurie, Volumenmangel (Urin-Na < 25 mmol/L) oder Diuretika."}, "UAG+pH-niedrig": {"befund": "Positive Urin-Anionenlücke bei Urin-pH ≤ 5,5 → Hypoaldosteronismus/Typ-4-RTA oder proximale RTA (Typ 2)", "therapie": "Kalium einordnen (Typ 4: Hyperkaliämie; Typ 2: Hypokaliämie, bei Fanconi-Syndrom Glukosurie/Phosphaturie/Aminoazidurie). Medikamente prüfen (ACE-Hemmer, Sartane, Aldosteronantagonisten, Trimethoprim, Heparin, NSAR); Aldosteron/Renin, nephrologische Abklärung; Therapie nach Typ. Aussagekraft eingeschränkt bei Ketonurie, Volumenmangel (Urin-Na < 25 mmol/L) oder Diuretika."}};
+
+    function switchTab(id, btn) {
+      document.querySelectorAll('.tab-content').forEach(el => el.classList.remove('active'));
+      document.querySelectorAll('.tab-btn').forEach(el => el.classList.remove('active'));
+      document.getElementById('tab-' + id).classList.add('active');
+      btn.classList.add('active');
+    }
+
+    // Enter-Taste springt wie Tabulator zum nächsten sichtbaren Eingabefeld
+    document.addEventListener('keydown', function(e) {
+      if (e.key === 'Enter' && e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT')) {
+        e.preventDefault();
+        const activeTab = document.querySelector('.tab-content.active');
+        if (!activeTab) return;
+        const fields = Array.from(activeTab.querySelectorAll('input:not([disabled]):not([readonly]), select:not([disabled])'))
+          .filter(el => el.offsetParent !== null);
+        const idx = fields.indexOf(e.target);
+        if (idx >= 0) {
+          const next = fields[(idx + 1) % fields.length];
+          if (next) {
+            next.focus();
+            if (next.tagName === 'INPUT' && typeof next.select === 'function') {
+              try { next.select(); } catch (_) {}
+            }
+          }
+        }
+      }
+    });
+
+    // ==================== BLUTVERLUST & VOLUMEN ====================
+    let bvRows = [];
+
+    function resetBvDemo() {
+      bvRows = [
+        { label: "Verlauf 1", hkt: 37.4, sauger: 350, spuel: 150, ek: 0, cs: 0, krist: 1000, koll: 0, ffp: 0, urin: 200 },
+        { label: "Verlauf 2", hkt: "", sauger: "", spuel: "", ek: "", cs: "", krist: "", koll: "", ffp: "", urin: "" },
+        { label: "Verlauf 3", hkt: "", sauger: "", spuel: "", ek: "", cs: "", krist: "", koll: "", ffp: "", urin: "" },
+        { label: "Verlauf 4", hkt: "", sauger: "", spuel: "", ek: "", cs: "", krist: "", koll: "", ffp: "", urin: "" }
+      ];
+      renderBvTable();
+      calcBV();
+    }
+
+    function addBvRow() {
+      bvRows.push({ label: "Verlauf " + (bvRows.length + 1), hkt: "", sauger: "", spuel: "", ek: "", cs: "", krist: "", koll: "", ffp: "", urin: "" });
+      renderBvTable();
+      calcBV();
+    }
+
+    function renderBvTable() {
+      const tbody = document.getElementById('bv_tbody');
+      tbody.innerHTML = '';
+      bvRows.forEach((row, idx) => {
+        const tr = document.createElement('tr');
+        tr.innerHTML = `
+          <td><input type="text" value="${row.label}" enterkeyhint="next" style="text-align:left;min-width:85px;" oninput="bvRows[${idx}].label=this.value" /></td>
+          <td><input type="number" step="0.1" value="${row.hkt}" enterkeyhint="next" oninput="bvRows[${idx}].hkt=this.value;calcBV()" /></td>
+          <td id="bv_c_ev_${idx}">–</td>
+          <td id="bv_c_dev_${idx}">–</td>
+          <td id="bv_c_bv_${idx}">–</td>
+          <td><input type="number" step="10" value="${row.sauger}" enterkeyhint="next" oninput="bvRows[${idx}].sauger=this.value;calcBV()" /></td>
+          <td><input type="number" step="10" value="${row.spuel}" enterkeyhint="next" oninput="bvRows[${idx}].spuel=this.value;calcBV()" /></td>
+          <td id="bv_c_netsaug_${idx}">–</td>
+          <td><input type="number" step="1" value="${row.ek}" enterkeyhint="next" oninput="bvRows[${idx}].ek=this.value;calcBV()" /></td>
+          <td><input type="number" step="10" value="${row.cs}" enterkeyhint="next" oninput="bvRows[${idx}].cs=this.value;calcBV()" /></td>
+          <td><input type="number" step="50" value="${row.krist}" enterkeyhint="next" oninput="bvRows[${idx}].krist=this.value;calcBV()" /></td>
+          <td><input type="number" step="50" value="${row.koll}" enterkeyhint="next" oninput="bvRows[${idx}].koll=this.value;calcBV()" /></td>
+          <td><input type="number" step="50" value="${row.ffp}" enterkeyhint="next" oninput="bvRows[${idx}].ffp=this.value;calcBV()" /></td>
+          <td><input type="number" step="10" value="${row.urin}" enterkeyhint="next" oninput="bvRows[${idx}].urin=this.value;calcBV()" /></td>
+        `;
+        tbody.appendChild(tr);
+      });
+    }
+
+    function num(v) {
+      if (v === "" || v === null || v === undefined) return NaN;
+      return parseFloat(v);
+    }
+
+    function fmt(v, dec=0) {
+      if (!isFinite(v)) return "–";
+      return v.toLocaleString("de-DE", { minimumFractionDigits: dec, maximumFractionDigits: dec });
+    }
+
+    function calcBV() {
+      const sex = document.getElementById('bv_sex').value;
+      const age = num(document.getElementById('bv_age').value);
+      const h = num(document.getElementById('bv_height').value);
+      const w = num(document.getElementById('bv_weight').value);
+      const adjMode = document.getElementById('bv_adj_mode').value;
+      const hkt0 = num(document.getElementById('bv_hkt0').value) / 100;
+      const hb0 = num(document.getElementById('bv_hb0').value);
+      const hktTarget = num(document.getElementById('bv_hkt_target').value) / 100;
+      const hours = num(document.getElementById('bv_hours').value);
+      const perspFactor = num(document.getElementById('bv_op_type').value);
+      const ekVolUnit = num(document.getElementById('bv_ek_vol').value) || 250;
+      const ekHkt = (num(document.getElementById('bv_ek_hkt').value) || 60) / 100;
+
+      const bmi = w / Math.pow(h / 100, 2);
+      const ibw = age < 16 ? w : Math.max(35, sex === 'm' ? 50 + 0.91 * (h - 152.4) : 45.5 + 0.91 * (h - 152.4));
+      let effW = w;
+      if (age >= 16 && (adjMode === 'on' || (adjMode === 'auto' && bmi > 30))) {
+        effW = ibw + 0.4 * (w - ibw);
+      }
+
+      const kof = Math.sqrt((h * w) / 3600);
+      let bv0 = 0;
+      let methodTxt = "";
+      if (age < 16) {
+        const factor = age < 1 ? 85 : (age < 6 ? 78 : 72);
+        bv0 = w * factor;
+        methodTxt = `Pädiatrie (${factor} ml/kg)`;
+      } else {
+        bv0 = sex === 'm'
+          ? (0.3669 * Math.pow(h / 100, 3) + 0.03219 * effW + 0.6041) * 1000
+          : (0.3561 * Math.pow(h / 100, 3) + 0.03308 * effW + 0.1833) * 1000;
+        methodTxt = "Nadler-Formel";
+      }
+
+      const bvKof = kof * 2245;
+      const ev0 = bv0 * hkt0;
+      const tolBv = bv0 * 0.2;
+      const maxBv = bv0 * (hkt0 - hktTarget) / ((hkt0 + hktTarget) / 2);
+
+      document.getElementById('out_bmi').textContent = fmt(bmi, 1);
+      document.getElementById('out_bmi_note').textContent = (age >= 16 && bmi > 30) ? "⚠ Adipositas (>30)" : "Normal/Übergewicht";
+      document.getElementById('out_eff_weight').textContent = fmt(effW, 1);
+      document.getElementById('out_weight_note').textContent = effW < w ? "Korrigiert (IBW+0,4×Δ)" : "Ist-Gewicht aktiv";
+      document.getElementById('out_kof').textContent = fmt(kof, 2);
+      document.getElementById('out_bv0').textContent = fmt(bv0, 0) + " ml";
+      document.getElementById('out_bv_method').textContent = methodTxt;
+      document.getElementById('out_bv_kof').textContent = fmt(bvKof, 0) + " ml";
+      document.getElementById('out_ev0').textContent = fmt(ev0, 0) + " ml";
+      document.getElementById('out_tol_bv').textContent = fmt(tolBv, 0) + " ml";
+      document.getElementById('out_max_bv').textContent = fmt(maxBv, 0) + " ml";
+
+      let hktList = [hkt0];
+      let lastEv = ev0;
+      let lastDev = 0;
+      let lastBvNoEk = 0;
+      let sumSauger = 0, sumSpuel = 0, sumNetSaug = 0, sumEk = 0, sumCs = 0, sumKrist = 0, sumKoll = 0, sumFfp = 0, sumUrin = 0;
+
+      bvRows.forEach((row, idx) => {
+        const hktVal = num(row.hkt) / 100;
+        const sVal = num(row.sauger);
+        const spVal = num(row.spuel);
+        const ekVal = num(row.ek) || 0;
+        const csVal = num(row.cs) || 0;
+        const krVal = num(row.krist) || 0;
+        const koVal = num(row.koll) || 0;
+        const ffVal = num(row.ffp) || 0;
+        const urVal = num(row.urin) || 0;
+
+        sumSauger += (sVal || 0);
+        sumSpuel += (spVal || 0);
+        sumEk += ekVal;
+        sumCs += csVal;
+        sumKrist += krVal;
+        sumKoll += koVal;
+        sumFfp += ffVal;
+        sumUrin += urVal;
+
+        const netSaug = (!isNaN(sVal) || !isNaN(spVal)) ? Math.max(0, (sVal || 0) - (spVal || 0)) : NaN;
+        if (!isNaN(netSaug)) sumNetSaug += netSaug;
+        document.getElementById(`bv_c_netsaug_${idx}`).textContent = fmt(netSaug, 0);
+
+        if (!isNaN(hktVal) && hktVal > 0) {
+          hktList.push(hktVal);
+          const evNow = bv0 * hktVal;
+          const devNow = ev0 - evNow;
+          const meanHkt = hktList.reduce((a, b) => a + b, 0) / hktList.length;
+          const bvNow = devNow / meanHkt;
+
+          lastEv = evNow;
+          lastDev = devNow;
+          lastBvNoEk = bvNow;
+
+          document.getElementById(`bv_c_ev_${idx}`).textContent = fmt(evNow, 0);
+          document.getElementById(`bv_c_dev_${idx}`).textContent = fmt(devNow, 0);
+          document.getElementById(`bv_c_bv_${idx}`).textContent = fmt(bvNow, 0);
+        } else {
+          document.getElementById(`bv_c_ev_${idx}`).textContent = "–";
+          document.getElementById(`bv_c_dev_${idx}`).textContent = "–";
+          document.getElementById(`bv_c_bv_${idx}`).textContent = "–";
+        }
+      });
+
+      const hktMeanAll = hktList.reduce((a, b) => a + b, 0) / hktList.length;
+      document.getElementById('bv_tfoot').innerHTML = `
+        <td>Summe / Aktuell</td>
+        <td>${fmt(hktMeanAll * 100, 1)} %</td>
+        <td>${fmt(lastEv, 0)}</td>
+        <td>${fmt(lastDev, 0)}</td>
+        <td>${fmt(lastBvNoEk, 0)}</td>
+        <td>${fmt(sumSauger, 0)}</td>
+        <td>${fmt(sumSpuel, 0)}</td>
+        <td>${fmt(sumNetSaug, 0)}</td>
+        <td>${fmt(sumEk, 0)}</td>
+        <td>${fmt(sumCs, 0)}</td>
+        <td>${fmt(sumKrist, 0)}</td>
+        <td>${fmt(sumKoll, 0)}</td>
+        <td>${fmt(sumFfp, 0)}</td>
+        <td>${fmt(sumUrin, 0)}</td>
+      `;
+
+      const ekCsVol = sumEk * ekVolUnit + sumCs;
+      const evIn = ekCsVol * ekHkt;
+      const devTot = lastDev + evIn;
+      const bvTot = devTot / hktMeanAll;
+      const reserve = maxBv - bvTot;
+      const hbEst = hb0 * (lastEv / ev0);
+
+      document.getElementById('res_hkt_mean').textContent = fmt(hktMeanAll * 100, 1) + " %";
+      document.getElementById('res_ev_in').textContent = fmt(evIn, 0) + " ml";
+      document.getElementById('res_ek_vol_note').textContent = `${fmt(ekCsVol, 0)} ml EK/CS`;
+      document.getElementById('res_dev_tot').textContent = fmt(devTot, 0) + " ml";
+      document.getElementById('res_bv_tot').textContent = fmt(bvTot, 0) + " ml";
+      document.getElementById('res_sauger_net').textContent = fmt(sumNetSaug, 0) + " ml";
+      document.getElementById('res_reserve').textContent = (reserve >= 0 ? "+" : "") + fmt(reserve, 0) + " ml";
+      document.getElementById('res_hb_est').textContent = isFinite(hbEst) ? fmt(hbEst, 1) + " g/dl" : "–";
+
+      const badge = document.getElementById('res_bv_badge');
+      if (bvTot > maxBv) {
+        badge.innerHTML = '<span class="badge badge-warn">⚠ Ziel-Hkt unterschritten</span>';
+      } else if (bvTot > tolBv) {
+        badge.innerHTML = '<span class="badge badge-info">⚡ &gt; 20 % BV verloren</span>';
+      } else {
+        badge.innerHTML = '<span class="badge badge-ok">✓ Im tolerierbaren Bereich</span>';
+      }
+
+      const volIn = sumKrist + sumKoll + sumFfp + ekCsVol;
+      const persp = effW * hours * perspFactor;
+      const volOut = persp + sumUrin + bvTot;
+      const volNet = volIn - volOut;
+      const volIntra = (sumKrist * 0.25 + sumKoll + sumFfp + ekCsVol) - volOut;
+      const diurese = sumUrin / (effW * hours);
+
+      document.getElementById('vol_in').textContent = fmt(volIn, 0) + " ml";
+      document.getElementById('vol_persp').textContent = fmt(persp, 0) + " ml";
+      document.getElementById('vol_urin_bv').textContent = fmt(sumUrin + bvTot, 0) + " ml";
+      document.getElementById('vol_out').textContent = fmt(volOut, 0) + " ml";
+      document.getElementById('vol_net').textContent = (volNet >= 0 ? "+" : "") + fmt(volNet, 0) + " ml";
+      document.getElementById('vol_intra').textContent = (volIntra >= 0 ? "+" : "") + fmt(volIntra, 0) + " ml";
+      document.getElementById('vol_diurese').textContent = fmt(diurese, 2) + " ml/kg/h";
+
+      const dBadge = document.getElementById('vol_diurese_badge');
+      dBadge.innerHTML = diurese >= 0.5
+        ? '<span class="badge badge-ok">✓ Zieldiurese ≥ 0,5</span>'
+        : '<span class="badge badge-warn">⚠ Oligurie (&lt; 0,5)</span>';
+    }
+
+    // ==================== BGA (KLASSISCH & STEWART) ====================
+    function resetBgaDemo() {
+      document.getElementById('bga_ph').value = "7.28";
+      document.getElementById('bga_pco2').value = "30";
+      document.getElementById('bga_hco3').value = "14";
+      document.getElementById('bga_na').value = "140";
+      document.getElementById('bga_k').value = "3.2";
+      document.getElementById('bga_cl').value = "116";
+      document.getElementById('bga_alb').value = "17";
+      document.getElementById('bga_lac').value = "1.4";
+      document.getElementById('bga_ca').value = "";
+      document.getElementById('bga_mg').value = "";
+      document.getElementById('bga_phos').value = "";
+      document.getElementById('bga_po2').value = "";
+      document.getElementById('bga_fio2').value = "";
+      document.getElementById('bga_una').value = "45";
+      document.getElementById('bga_uk').value = "35";
+      document.getElementById('bga_ucl').value = "110";
+      document.getElementById('bga_uph').value = "5.2";
+      calcBGA();
+    }
+
+    function calcBGA() {
+      const ph = num(document.getElementById('bga_ph').value);
+      const pco2 = num(document.getElementById('bga_pco2').value);
+      const hco3 = num(document.getElementById('bga_hco3').value);
+      const na = num(document.getElementById('bga_na').value);
+      const k = num(document.getElementById('bga_k').value);
+      const cl = num(document.getElementById('bga_cl').value);
+      const alb = num(document.getElementById('bga_alb').value);
+      const lac = num(document.getElementById('bga_lac').value);
+      const ca = isNaN(num(document.getElementById('bga_ca').value)) ? 1.2 : num(document.getElementById('bga_ca').value);
+      const mg = isNaN(num(document.getElementById('bga_mg').value)) ? 0.55 : num(document.getElementById('bga_mg').value);
+      const phos = isNaN(num(document.getElementById('bga_phos').value)) ? 1.1 : num(document.getElementById('bga_phos').value);
+      const po2 = num(document.getElementById('bga_po2').value);
+      const fio2 = num(document.getElementById('bga_fio2').value);
+      const una = num(document.getElementById('bga_una').value);
+      const uk = num(document.getElementById('bga_uk').value);
+      const ucl = num(document.getElementById('bga_ucl').value);
+      const uph = num(document.getElementById('bga_uph').value);
+
+      const cDiv = document.getElementById('bga_classic_out');
+      const sDiv = document.getElementById('bga_stewart_out');
+
+      if (isNaN(ph) || isNaN(pco2) || isNaN(hco3)) {
+        cDiv.innerHTML = '<div class="res-box"><h4>Eingabe unvollständig</h4><p>Bitte mindestens pH, pCO₂ und HCO₃⁻ eingeben.</p></div>';
+        sDiv.innerHTML = '';
+        return;
+      }
+
+      let code = "NPH";
+      if (ph < 7.35) {
+        if (pco2 > 45 && hco3 < 22) code = "GAZ";
+        else if (pco2 > 45) code = "RAZ";
+        else if (hco3 < 22) code = "MAZ";
+        else code = "INK";
+      } else if (ph > 7.45) {
+        if (pco2 < 35 && hco3 > 26) code = "GALK";
+        else if (pco2 < 35) code = "RALK";
+        else if (hco3 > 26) code = "MALK";
+        else code = "INK";
+      } else if (pco2 >= 35 && pco2 <= 45 && hco3 >= 22 && hco3 <= 26) {
+        code = "NORM";
+      }
+
+      const ag = (!isNaN(na) && !isNaN(cl)) ? (na - cl - hco3) : NaN;
+      const agKorr = !isNaN(ag) ? (!isNaN(alb) ? ag + 0.25 * (44 - alb) : ag) : NaN;
+      const dAg = !isNaN(agKorr) ? agKorr - 12 : NaN;
+      const dHco3 = 24 - hco3;
+      const ratio = (!isNaN(dAg) && dHco3 > 0) ? dAg / dHco3 : NaN;
+
+      let thKey = code;
+      if (code === "MAZ" && !isNaN(agKorr)) {
+        if (agKorr <= 14) thKey = "MAZ-NAG";
+        else if (!isNaN(ratio) && ratio < 0.8) thKey = "MAZ-MIX";
+        else thKey = "MAZ-HAG";
+      }
+
+      let kompTxt = "–";
+      if (code === "MAZ") {
+        const expPco2 = 1.5 * hco3 + 8;
+        if (pco2 > expPco2 + 2) kompTxt = `Zusätzliche resp. Azidose (pCO₂ ${fmt(pco2,1)} &gt; erwartet ${fmt(expPco2,1)} ±2 mmHg)`;
+        else if (pco2 < expPco2 - 2) kompTxt = `Zusätzliche resp. Alkalose (pCO₂ ${fmt(pco2,1)} &lt; erwartet ${fmt(expPco2,1)} ±2 mmHg)`;
+        else kompTxt = `Adäquate resp. Kompensation (Winter-Formel: erwartet ${fmt(expPco2,1)} ±2 mmHg)`;
+      } else if (code === "MALK") {
+        const expPco2 = 40 + 0.7 * (hco3 - 24);
+        kompTxt = `Erwarteter pCO₂: ${fmt(expPco2,1)} ±5 mmHg`;
+      }
+
+      const be = 0.93 * (hco3 - 24.4 + 14.8 * (ph - 7.4));
+      const tObj = TEXTE[thKey] || { befund: code, therapie: "" };
+
+      let oxyHtml = "";
+      if (!isNaN(po2) && !isNaN(fio2) && fio2 > 0) {
+        const pf = po2 / fio2;
+        oxyHtml = `<div class="res-box"><h4>Oxygenierung</h4><p>P/F-Quotient: <strong>${fmt(pf, 0)} mmHg</strong> (${pf >= 400 ? "normal" : pf >= 200 ? "leicht–mäßig eingeschränkt" : "schwere Gasaustauschstörung"})</p></div>`;
+      }
+
+      let uagHtml = "";
+      if (!isNaN(una) && !isNaN(uk) && !isNaN(ucl)) {
+        const uag = una + uk - ucl;
+        uagHtml = `<div class="res-box"><h4>Urin-Anionenlücke (UAG)</h4><p>UAG = <strong>${fmt(uag, 1)} mmol/L</strong> (${uag < 0 ? "negativ → gastrointestinale/extrarenale HCO₃-Verluste" : "positiv → verminderte renale NH₄⁺-Ausscheidung / RTA"})${!isNaN(uph) ? ` | Urin-pH: <strong>${fmt(uph, 1)}</strong>` : ""}</p></div>`;
+      }
+
+      cDiv.innerHTML = `
+        <div class="res-box"><h4>Diagnose</h4><p><strong>${tObj.befund}</strong></p></div>
+        <div class="res-box"><h4>Kompensation & Base Excess</h4><p>${kompTxt} | BE (Van Slyke): <strong>${fmt(be, 1)} mmol/L</strong></p></div>
+        <div class="res-box"><h4>Anionenlücke & Delta-Ratio</h4><p>${isNaN(ag) ? "Na und Cl eingeben" : `AG: <strong>${fmt(ag,1)}</strong> | AG albuminkorrigiert: <strong>${fmt(agKorr,1)} mmol/L</strong>${!isNaN(ratio) ? ` | Delta-Ratio: <strong>${fmt(ratio,2)}</strong>` : ""}`}</p></div>
+        ${oxyHtml}
+        ${uagHtml}
+        <div class="res-box" style="border-left-color:#1B365D; background:#EDF2F7;"><h4>Therapieansatz</h4><p>${tObj.therapie}</p></div>
+      `;
+
+      // Stewart
+      if ([na, k, cl, alb, lac].some(v => isNaN(v))) {
+        sDiv.innerHTML = '<div class="res-box"><p>Für den Stewart-Ansatz bitte Na, K, Cl, Albumin und Laktat ausfüllen.</p></div>';
+        return;
+      }
+
+      const sida = (na + k + 2 * ca + 2 * mg) - (cl + lac);
+      const sideCo2 = 2.46e-8 * pco2 / Math.pow(10, -ph);
+      const sideAlb = alb * (0.123 * ph - 0.631);
+      const sidePhos = phos * (0.309 * ph - 0.469);
+      const side = sideCo2 + sideAlb + sidePhos;
+      const sig = sida - side;
+
+      const fwEff = 0.3 * (na - 140);
+      const clEff = 102 - cl * 140 / na;
+      const albEff = 0.25 * (42 - alb);
+      const lacEff = -(lac - 1);
+      const uaEff = be - (fwEff + clEff + albEff + lacEff);
+
+      const findings = [];
+      if (pco2 > 45) findings.push("pCO2-hoch");
+      else if (pco2 < 35) findings.push("pCO2-niedrig");
+      if (fwEff < -3) findings.push("FW-Überschuss");
+      else if (fwEff > 3) findings.push("FW-Defizit");
+      if (clEff < -3) findings.push("Cl-hoch");
+      else if (clEff > 3) findings.push("Cl-niedrig");
+      if (albEff > 3) findings.push("Alb-niedrig");
+      else if (albEff < -3) findings.push("Alb-hoch");
+      if (lac >= 4) findings.push("Laktat-schwer");
+      else if (lac > 2) findings.push("Laktat-erhöht");
+      if (sig > 5 || uaEff < -3) findings.push("UA");
+      if (phos > 1.5) findings.push("Phosphat-hoch");
+
+      let fHtml = findings.length === 0
+        ? '<span class="badge badge-ok">Keine relevante Störung nach Stewart</span>'
+        : findings.map(fk => `<div style="margin-top:6px;"><span class="badge badge-info">${(TEXTE[fk]?.befund || fk)}</span><br><span class="note">${(TEXTE[fk]?.therapie || "")}</span></div>`).join("");
+
+      sDiv.innerHTML = `
+        <div class="res-box"><h4>Stewart-Kennzahlen</h4>
+          <p>SIDa: <strong>${fmt(sida,1)}</strong> | SIDe: <strong>${fmt(side,1)}</strong> | SIG: <strong>${fmt(sig,1)} mEq/L</strong></p>
+          <p style="margin-top:4px;font-size:0.82rem;">BE-Partition: Freies Wasser <strong>${fmt(fwEff,1)}</strong> | Chlorid <strong>${fmt(clEff,1)}</strong> | Albumin <strong>${fmt(albEff,1)}</strong> | Laktat <strong>${fmt(lacEff,1)}</strong> | UA-Effekt <strong>${fmt(uaEff,1)} mEq/L</strong></p>
+        </div>
+        <div class="res-box"><h4>Relevante Befunde (Schwelle ±3 mEq/L, SIG &gt; 5)</h4>${fHtml}</div>
+      `;
+    }
+
+    // Init
+    resetBvDemo();
+    calcBGA();
+  </script>
+</body>
+</html>
