@@ -1,0 +1,51 @@
+name: Build unsigned IPA
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+
+jobs:
+  build:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Capacitor-Projekt erzeugen
+        run: |
+          mkdir -p www
+          cp index.html www/index.html
+          npm init -y
+          npm i @capacitor/core@7 @capacitor/cli@7 @capacitor/ios@7
+          npx cap init "BGA und Volumenmanagment" com.bga.volumenmanagement --web-dir www
+          npx cap add ios
+          npx cap sync ios
+
+      - name: App bauen (ohne Signierung)
+        run: |
+          cd ios/App
+          if [ -d App.xcworkspace ]; then
+            xcodebuild -workspace App.xcworkspace -scheme App -configuration Release \
+              -sdk iphoneos -derivedDataPath build \
+              CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" build
+          else
+            xcodebuild -project App.xcodeproj -scheme App -configuration Release \
+              -sdk iphoneos -derivedDataPath build \
+              CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" build
+          fi
+
+      - name: IPA packen
+        run: |
+          APP=$(find ios/App/build -name "*.app" -path "*Release-iphoneos*" | head -n 1)
+          mkdir Payload
+          cp -R "$APP" Payload/
+          zip -qr BGA.ipa Payload
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: BGA-ipa
+          path: BGA.ipa
