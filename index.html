@@ -183,6 +183,35 @@
     .res-box p { margin: 0; font-size: 0.86rem; line-height: 1.42; }
     .dose-table th, .dose-table td { text-align: left; vertical-align: top; padding: 7px 8px; }
     .dose-table td.num { text-align: right; font-weight: 700; color: var(--navy-dark); white-space: nowrap; }
+    .warn-banner {
+      background: #FFF5F5; border: 1px solid #FEB2B2; border-left: 4px solid #C53030;
+      color: #742A2A; padding: 10px 12px; border-radius: 6px; font-size: 0.84rem;
+      line-height: 1.42; margin-bottom: 12px;
+    }
+    .formula-box {
+      background: #EBF8FF; border: 1px solid #90CDF4; color: #1B365D;
+      padding: 8px 11px; border-radius: 5px; font-size: 0.84rem; font-weight: 600;
+      margin: 8px 0 10px;
+    }
+    .mk-table th, .mk-table td {
+      text-align: left; vertical-align: top; padding: 7px 8px; font-size: 0.82rem;
+    }
+    .mk-table th { background: #EDF2F7; color: #1B365D; }
+    .mk-note-list {
+      margin: 6px 0 0; padding-left: 18px; font-size: 0.82rem; line-height: 1.45;
+    }
+    .mk-note-list li { margin-bottom: 4px; }
+    .sop-input-box {
+      width: 100%; min-height: 58px; padding: 8px 10px; border: 1px dashed #90CDF4;
+      background: #F8FAFC; border-radius: 5px; font-size: 0.82rem; color: #1A202C;
+      margin-top: 6px; resize: vertical; text-align: left; font-weight: 500;
+    }
+    @media print {
+      header, .tabs, footer, .no-print { display: none !important; }
+      body { background: #fff; padding-bottom: 0; }
+      .container { max-width: 100%; margin: 0; padding: 0; }
+      .card { box-shadow: none; break-inside: avoid; }
+    }
     footer {
       max-width: 1220px; margin: 20px auto 0; padding: 12px 14px; font-size: 0.78rem;
       color: var(--text-muted); border-top: 1px solid var(--border-gray); text-align: center;
@@ -199,7 +228,8 @@
     <button class="tab-btn active" onclick="switchTab('bv', this)">1. Blutverlust & Volumen</button>
     <button class="tab-btn" onclick="switchTab('bga', this)">2. Blutgasanalyse (BGA)</button>
     <button class="tab-btn" onclick="switchTab('meds', this)">3. Anästhesie-Dosierung (TBW/IBW/LBW)</button>
-    <button class="tab-btn" onclick="switchTab('info', this)">4. Urheber & Hinweise</button>
+    <button class="tab-btn" onclick="switchTab('adrenalin', this)">4. Adrenalin-Merkkarte</button>
+    <button class="tab-btn" onclick="switchTab('info', this)">5. Urheber & Hinweise</button>
   </div>
 
   <div class="container">
@@ -608,7 +638,236 @@
       </div>
     </div>
 
-    <!-- ==================== TAB 4: URHEBER & HINWEISE ==================== -->
+    <!-- ==================== TAB 4: ADRENALIN-MERKKARTE ==================== -->
+    <div id="tab-adrenalin" class="tab-content">
+      <div class="card">
+        <div class="card-hdr">
+          <span>Adrenalin-Merkkarte – Anästhesie (A5-Übersicht, statisch)</span>
+          <div class="no-print">
+            <button class="btn btn-outline" onclick="window.print()">Drucken / PDF</button>
+          </div>
+        </div>
+        <div class="card-body">
+          <div class="warn-banner">
+            <strong>Orientierungshilfe, keine Dienstanweisung.</strong> Maßgeblich sind hausinterne SOP, Fachinformation und ERC-Leitlinien 2025. Dosen vor Gabe stets gegenprüfen.
+          </div>
+
+          <div class="grid-2">
+            <div class="card" style="margin-bottom:0;">
+              <div class="card-hdr">1. Präparate &amp; Verdünnung (Zubereitung, keine Therapiedosis)</div>
+              <div class="card-body table-wrap">
+                <table class="mk-table">
+                  <thead>
+                    <tr>
+                      <th>Präparat / Konzentration</th>
+                      <th>Anwendung &amp; Herstellung</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr>
+                      <td><strong>1 mg/ml (1:1.000)</strong><br><span class="note">z. B. Suprarenin®</span></td>
+                      <td>i.m. (Anaphylaxie), Vernebelung, zum Verdünnen.</td>
+                    </tr>
+                    <tr>
+                      <td><strong>0,1 mg/ml (1:10.000)</strong><br><span class="note">1 mg / 10 ml L-Adrenalin</span></td>
+                      <td>i.v. / i.o. (Reanimation, Titration).</td>
+                    </tr>
+                    <tr>
+                      <td><strong>Arbeitsverdünnung 10 µg/ml</strong></td>
+                      <td>1 ml (1 mg/ml) auf 100 ml Gesamtvolumen NaCl 0,9 % <strong>oder</strong> 1 ml (0,1 mg/ml) + 9 ml NaCl 0,9 % (= 10 ml).</td>
+                    </tr>
+                  </tbody>
+                </table>
+
+                <div class="formula-box">
+                  Tropfenzähler (10 µg/ml): ml/h = µg/kg/min × kg × 6 &nbsp;|&nbsp; (µg/min × 6 = ml/h)
+                </div>
+
+                <div class="warn-banner" style="margin-bottom:0;">
+                  <strong>ACHTUNG:</strong> Unverdünnte i.v.-Gabe von <strong>1 mg/ml (1:1.000)</strong> = <strong>10-fache Überdosis!</strong><br>
+                  Ampullen strikt trennen und Spritzen eindeutig beschriften.
+                </div>
+              </div>
+            </div>
+
+            <div class="card" style="margin-bottom:0;">
+              <div class="card-hdr">2. Spinalanästhesie: Bradykardie / Hypotonie (Erwachsene)</div>
+              <div class="card-body table-wrap">
+                <table class="mk-table">
+                  <thead>
+                    <tr>
+                      <th>Stufe / Indikation</th>
+                      <th>Dosierung &amp; Vorgehen</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr>
+                      <td><strong>1. Atropin</strong><br><span class="note">(nicht Glykopyrrolat)</span></td>
+                      <td><strong>0,4–0,6 mg i.v.</strong></td>
+                    </tr>
+                    <tr>
+                      <td><strong>2. Noradrenalin</strong><br><span class="note">(Hypotonie, HF tolerabel)</span></td>
+                      <td>Bolus <strong>4–8 µg i.v.</strong> (0,4–0,8 ml von 10 µg/ml), nach 1–2 min wdh.;<br>Tropfenzähler ca. <strong>0,025–0,1 µg/kg/min</strong>.</td>
+                    </tr>
+                    <tr>
+                      <td><strong>Alternativen (Hypotonie)</strong></td>
+                      <td><strong>Phenylephrin:</strong> Bolus 50–100 µg i.v., Perfusor ca. 0,25–0,5 µg/kg/min (nur bei normaler/hoher HF, senkt HF!).<br><strong>Ephedrin:</strong> 5–10 mg i.v. (Boli).</td>
+                    </tr>
+                    <tr>
+                      <td><strong>3. Adrenalin titriert</strong><br><span class="note">(Bradykardie / Versagen)</span></td>
+                      <td><strong>5–10 µg i.v.</strong> (= 0,5–1 ml von 10 µg/ml), alle 1–2 min nach Wirkung;<br>Tropfenzähler <strong>0,01–0,03 µg/kg/min</strong>.</td>
+                    </tr>
+                  </tbody>
+                </table>
+                <ul class="mk-note-list">
+                  <li><strong>Vagotone Sportler:</strong> Niedrige Ruhe-HF beachten, engmaschig auf Abfall unter Ausgangswert und Perfusion prüfen.</li>
+                  <li>Hoher Vagotonus + Sympathikusblockade kann rasch in Asystolie kippen → früh handeln, Atropin &amp; Adrenalin aufgezogen bereithalten. Noradrenalin/Adrenalin strikt getrennt beschriften.</li>
+                </ul>
+              </div>
+            </div>
+          </div>
+
+          <div class="grid-2" style="margin-top:14px;">
+            <div class="card" style="margin-bottom:0;">
+              <div class="card-hdr">3. Peri-Arrest / Drohender Kreislaufstillstand</div>
+              <div class="card-body table-wrap">
+                <table class="mk-table">
+                  <thead>
+                    <tr>
+                      <th>Patient</th>
+                      <th>Bolus i.v. / i.o.</th>
+                      <th>Tropfenzähler (10 µg/ml)</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr>
+                      <td><strong>Erwachsene</strong></td>
+                      <td><strong>10–50 µg i.v.</strong> (= 1–5 ml von 10 µg/ml) alle 1–2 min nach Wirkung (nach 5–10 µg)</td>
+                      <td><strong>2–10 µg/min</strong> (= 12–60 ml/h, ERC Bradykardie), nach Wirkung</td>
+                    </tr>
+                    <tr>
+                      <td><strong>Kind, Puls tastbar</strong><br><span class="note">(Perfusion erhalten / kompensiert)</span></td>
+                      <td><strong>1 µg/kg i.v.</strong> (= 0,1 ml/kg von 10 µg/ml), max. 50 µg, nach Wirkung wdh.</td>
+                      <td><strong>0,05–0,3 µg/kg/min</strong></td>
+                    </tr>
+                    <tr>
+                      <td><strong>Kind, HF &lt; 60/min</strong><br><span class="note">(schlechte Perfusion trotz O₂ / Beatmung)</span></td>
+                      <td><strong>10 µg/kg i.v./i.o.</strong> (= 0,1 ml/kg von 0,1 mg/ml, max. 1 mg), keine Titration</td>
+                      <td>nach ROSC: <strong>0,05–0,3 µg/kg/min</strong></td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+
+            <div class="card" style="margin-bottom:0;">
+              <div class="card-hdr">4. Reanimation (Kein Puls / Keine Perfusion)</div>
+              <div class="card-body table-wrap">
+                <table class="mk-table">
+                  <thead>
+                    <tr>
+                      <th>Patient</th>
+                      <th>Dosis &amp; Intervall</th>
+                      <th>Volumen (0,1 mg/ml)</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr>
+                      <td><strong>Erwachsene</strong></td>
+                      <td><strong>1 mg i.v./i.o.</strong>, alle 3–5 min (bei schockbarem Rhythmus nach dem 3. Schock)</td>
+                      <td><strong>10 ml</strong> (1 Fertigspritze)</td>
+                    </tr>
+                    <tr>
+                      <td><strong>Kinder</strong></td>
+                      <td><strong>10 µg/kg i.v./i.o.</strong>, max. 1 mg, alle 3–5 min</td>
+                      <td><strong>0,1 ml/kg</strong></td>
+                    </tr>
+                  </tbody>
+                </table>
+                <p class="note" style="margin-top:8px;">
+                  <strong>Kind – Bradykardie/Reanimation:</strong> Immer zuerst Hypoxie beheben (Oxygenierung/Beatmung). Bei vagaler Ursache oder AV-Block: Atropin 20 µg/kg i.v. (min. 0,1 mg, max. 0,5 mg).
+                </p>
+              </div>
+            </div>
+          </div>
+
+          <div class="grid-2" style="margin-top:14px;">
+            <div class="card" style="margin-bottom:0;">
+              <div class="card-hdr">5. Anaphylaxie (i.m. / Refraktär i.v. / Inhalativ)</div>
+              <div class="card-body table-wrap">
+                <table class="mk-table">
+                  <thead>
+                    <tr>
+                      <th>Applikation / Gruppe</th>
+                      <th>Dosierung &amp; Hinweise</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr>
+                      <td><strong>i.m. anterolateraler Oberschenkel (1 mg/ml)</strong></td>
+                      <td>Erw. &amp; &gt; 12 J.: <strong>0,5 mg</strong> (0,5 ml); 6–12 J.: <strong>0,3 mg</strong> (0,3 ml); 6 Mon.–6 J.: <strong>0,15 mg</strong> (0,15 ml); &lt; 6 Mon.: ca. <strong>0,1 mg</strong> (0,1 ml). Kind gewichtsbezogen: <strong>0,01 mg/kg</strong> (= 0,01 ml/kg, max. 0,5 mg). Wdh. nach 5 min; dazu O₂, Volumen, Lagerung, Monitoring.</td>
+                    </tr>
+                    <tr>
+                      <td><strong>Refraktär i.v.</strong><br><span class="note">(nur erfahrene Anwender, Monitoring)</span></td>
+                      <td>Bolus Erw.: <strong>50 µg i.v.</strong> (= 5 ml von 10 µg/ml), nach Wirkung wdh.<br>Tropfenzähler (10 µg/ml, Erw. &amp; Kind): Start <strong>0,5–1 ml/kg/h</strong> (= 5–10 µg/kg/h), nach Wirkung titrieren (RR-Anstieg = Überdosierung).</td>
+                    </tr>
+                    <tr>
+                      <td><strong>Inhalativ (1 mg/ml)</strong><br><span class="note">O₂-Vernebler, dichte Maske</span></td>
+                      <td><strong>Glottisödem / Obstruktion Erw.:</strong> 5 mg (5 ml) unverdünnt; Wdh. nach ärztl. Beurteilung.<br>
+                      <strong>Postextubationsstridor / Larynxödem:</strong> Erw. oft 2–5 mg (lokales Protokoll); Kind 0,5 mg/kg + Glukokortikoid (Evidenz schwach).<br>
+                      <strong>Kind &gt; 4 Wo. (Krupp, Stridor):</strong> 0,5 mg/kg (= 0,5 ml/kg, max. 5 mg), unverdünnt oder mit NaCl 0,9 % auf ca. 4 ml; Wdh. frühestens nach 20–60 min.<br>
+                      <strong>Neugeborene:</strong> nur nach neonatolog. Vorgabe. Wirkdauer 2–3 h (Rebound möglich); ersetzt bei Anaphylaxie nicht i.m.!</td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+
+            <div>
+              <div class="card">
+                <div class="card-hdr">6. Septischer Schock (Zweitlinie / Add-on)</div>
+                <div class="card-body table-wrap">
+                  <table class="mk-table">
+                    <thead>
+                      <tr>
+                        <th>Patient</th>
+                        <th>Tropfenzähler (10 µg/ml) &amp; Begleitmaßnahmen</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      <tr>
+                        <td><strong>Erwachsene</strong></td>
+                        <td>Noradrenalin Firstline. Adrenalin additiv/bei Versagen: Start <strong>0,05 µg/kg/min</strong> (70 kg = 21 ml/h), nach MAP titrieren (Ziel meist ≥ 65 mmHg), Spanne ca. <strong>0,01–0,5 µg/kg/min</strong>.</td>
+                      </tr>
+                      <tr>
+                        <td><strong>Kinder</strong></td>
+                        <td>Bei kaltem Schock (Vasokonstriktion, kalte Extremitäten, schwache Pulse, Rekap. &gt; 2 s) Adrenalin Firstline: <strong>0,05–0,3 µg/kg/min</strong>, nach Perfusion &amp; RR titrieren (ZVK bevorzugt, kurzfristig peripher möglich). Gleichzeitig: Volumen, Fokus, Antibiotika, Laktat.</td>
+                      </tr>
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+
+              <div class="card" style="margin-bottom:0;">
+                <div class="card-hdr">7. Sicherheit &amp; Hausinterne SOP</div>
+                <div class="card-body">
+                  <p style="margin:0 0 6px; font-size:0.83rem; line-height:1.42;">
+                    Gewicht beim Kind prüfen (Prämedikation / Notfalltabelle). i.v.-Gabe außerhalb Reanimation nur mit Monitoring (EKG, RR, SpO₂). Risiken: Tachyarrhythmien, Hypertonie, Lungenödem, Ischämie.
+                  </p>
+                  <label style="font-size:0.8rem; color:#1B365D;">Abteilungsstandard hat Vorrang – Abweichungen / SOP-Stand hier eintragen:</label>
+                  <textarea class="sop-input-box" placeholder="z. B. SOP-Stand, lokale Verdünnungen oder abweichende Vorgaben eintragen..."></textarea>
+                  <p class="note" style="margin-top:8px;">
+                    Quellen: ERC-Leitlinien 2025, Kinsella et al. 2018 (Spinalanästhesie), Resuscitation Council UK (Anaphylaxie), APSF, Perth Children's Hospital, ANMF/MSF, EMA/PAR 45.
+                  </p>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ==================== TAB 5: URHEBER & HINWEISE ==================== -->
     <div id="tab-info" class="tab-content">
       <div class="card">
         <div class="card-hdr">Urheberrecht, Nutzung & Medizinischer Hinweis</div>
@@ -1312,6 +1571,30 @@
         infRef: null,
         infMin: 0, infMax: 0, infUnit: "", infSchema: "Einmalbolus (Notfall-Reversierung: 16 mg/kg TBW)",
         note: "Routine-Reversierung nach ABW (IBW + 0,4×Δ) bzw. TBW (Fachinfo); Notfall-Sofortreversierung 16 mg/kg TBW."
+      },
+      {
+        name: "Adrenalin (Epinephrin)",
+        bolusRef: "TBW",
+        bolusMin: 0.1, bolusMax: 0.5, bolusUnit: "µg", bolusSchema: "0,1–0,5 µg/kg TBW (Kreislauf/Anaphylaxie i.v.; Reanimation: 1 mg fix i.v.)",
+        infRef: "TBW",
+        infMin: 0.01, infMax: 0.5, infUnit: "µg/kg/min", infSchema: "0,01–0,5 µg/kg TBW/min (Perfusor; streng nach Wirkung titrieren)",
+        note: "Starke Katecholamin-Wirkung (α/β): streng nach Hämodynamik/Wirkung titrieren. Bei Reanimation (REA) 1 mg fix i.v. (nicht gewichtsabhängig); Anaphylaxie i.m. typisch 0,3–0,5 mg fix (Erwachsene)."
+      },
+      {
+        name: "Noradrenalin",
+        bolusRef: "TBW",
+        bolusMin: 0.05, bolusMax: 0.2, bolusUnit: "µg", bolusSchema: "0,05–0,2 µg/kg TBW (Bolus/fraktionierte Titration; Klinikstandard beachten)",
+        infRef: "TBW",
+        infMin: 0.01, infMax: 0.5, infUnit: "µg/kg/min", infSchema: "0,01–0,5 µg/kg TBW/min (Perfusor; streng nach MAP/Wirkung titrieren)",
+        note: "Primär α1-Vasopressor (mit leichter β1-Wirkung): streng nach MAP/Kreislaufwirkung titrieren. Boli in der Praxis oft fraktioniert klein (z. B. 5–20 µg je nach Verdünnung/Klinikstandard)."
+      },
+      {
+        name: "Vasopressin (Arginin-Vasopressin)",
+        bolusRef: "FIX_VP",
+        bolusMin: 0, bolusMax: 0, bolusUnit: "IE", bolusSchema: "1–4 IE fix i.v. (Kreislauf/post-OP/Vasoplegie; REA: 40 IE bzw. Leitlinie/Standard)",
+        infRef: "FIX_VP_INF",
+        infMin: 0, bolusMax: 0, bolusUnit: "IE/min", infSchema: "0,01–0,04 IE/min fix (Perfusor; nicht gewichtsabhängig)",
+        note: "V1-Rezeptor-Vasopressor (katecholaminunabhängig): Dosierung typischerweise gewichtsunabhängig (fix in IE bzw. IE/min), streng nach Kreislaufwirkung/MAP titrieren."
       }
     ];
 
@@ -1335,6 +1618,9 @@
 
     function refBadge(ref) {
       if (!ref) return "–";
+      if (ref === "FIX_VP" || ref === "FIX_VP_INF") {
+        return `<span class="badge badge-info">Fix (IE)</span>`;
+      }
       let cls = "badge-lbw";
       if (ref === "TBW") cls = "badge-tbw";
       else if (ref === "IBW") cls = "badge-ibw";
@@ -1436,19 +1722,32 @@
       };
 
       tbody.innerHTML = MED_DATA.map(m => {
-        const bw = getW(m.bolusRef);
-        const decB = m.bolusUnit === "µg" ? 0 : 1;
-        const bLow = m.bolusMin * bw;
-        const bHigh = m.bolusMax * bw;
-        const bolusResult = `${fmt(bLow, decB)} – ${fmt(bHigh, decB)} ${m.bolusUnit}`;
+        let bolusResult = "–";
+        if (m.bolusRef === "FIX_VP") {
+          bolusResult = "1,0 – 4,0 IE (fix)";
+        } else {
+          const bw = getW(m.bolusRef);
+          const decB = m.bolusUnit === "µg" ? 0 : 1;
+          const bLow = m.bolusMin * bw;
+          const bHigh = m.bolusMax * bw;
+          bolusResult = `${fmt(bLow, decB)} – ${fmt(bHigh, decB)} ${m.bolusUnit}`;
+        }
 
         let infResult = "–";
-        if (m.infRef) {
+        if (m.infRef === "FIX_VP_INF") {
+          infResult = "0,01 – 0,04 IE/min (fix)";
+        } else if (m.infRef) {
           const iw = getW(m.infRef);
-          const decI = m.infUnit.startsWith("µg") ? 1 : 1;
-          const iLow = m.infMin * iw;
-          const iHigh = m.infMax * iw;
-          infResult = `${fmt(iLow, decI)} – ${fmt(iHigh, decI)} ${m.infUnit}`;
+          if (m.infUnit === "µg/kg/min") {
+            const absLow = m.infMin * iw;
+            const absHigh = m.infMax * iw;
+            infResult = `${fmt(m.infMin, 2)} – ${fmt(m.infMax, 2)} µg/kg/min (${fmt(absLow, 1)} – ${fmt(absHigh, 1)} µg/min)`;
+          } else {
+            const decI = m.infUnit.startsWith("µg") ? 1 : 1;
+            const iLow = m.infMin * iw;
+            const iHigh = m.infMax * iw;
+            infResult = `${fmt(iLow, decI)} – ${fmt(iHigh, decI)} ${m.infUnit}`;
+          }
         }
 
         return `<tr>
