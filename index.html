@@ -275,6 +275,90 @@
       animation: emergFlash 0.65s ease-in-out 6;
     }
 
+  
+    .als-alert-banner {
+      display: none;
+      background: #DC2626;
+      color: #FFFFFF;
+      border: 2px solid #7F1D1D;
+      border-radius: 6px;
+      padding: 8px 12px;
+      margin-bottom: 10px;
+      font-weight: 800;
+      font-size: 0.92rem;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+    .als-alert-banner.active {
+      display: flex;
+      animation: emergFlash 0.65s ease-in-out infinite;
+    }
+
+  
+    .dose-hero-box {
+      background: #FFFFFF;
+      border: 2px solid #9B1C1C;
+      border-radius: 7px;
+      padding: 8px 10px;
+      margin: 6px 0 8px 0;
+    }
+    .dose-hero-lipid {
+      border-color: #B45309;
+    }
+    .dose-pill {
+      display: inline-block;
+      background: #991B1B;
+      color: #FFFFFF;
+      font-weight: 800;
+      font-size: 0.98rem;
+      padding: 2px 8px;
+      border-radius: 5px;
+      margin-right: 4px;
+    }
+    .dose-pill-lipid {
+      background: #92400E;
+    }
+
+  
+    .als-hero-actions {
+      display: flex; gap: 8px; align-items: center; justify-content: center; flex-wrap: wrap;
+      margin-bottom: 10px;
+    }
+    .btn-als-start-hero {
+      background: #15803D; color: #FFFFFF; border: 2px solid #14532D;
+      font-size: 1.05rem; font-weight: 800; padding: 10px 24px; border-radius: 8px;
+      cursor: pointer; box-shadow: 0 2px 6px rgba(21,128,61,0.3);
+    }
+    .btn-als-start-hero:hover { background: #166534; }
+    .als-stamp-grid {
+      display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; margin-bottom: 10px;
+    }
+    @media (max-width: 520px) { .als-stamp-grid { grid-template-columns: 1fr; } }
+    .als-stamp-btn {
+      background: #FFFFFF; border: 2px solid #991B1B; color: #7F1D1D;
+      border-radius: 7px; padding: 8px 10px; text-align: left; cursor: pointer;
+      font-weight: 800; font-size: 0.92rem; line-height: 1.25;
+    }
+    .als-stamp-btn:hover { background: #FEF2F2; }
+    .als-stamp-btn .stamp-sub {
+      display: block; font-size: 0.76rem; font-weight: 600; color: #475569; margin-top: 2px;
+    }
+    .als-compact-bar {
+      display: flex; gap: 6px; flex-wrap: wrap; align-items: center; justify-content: space-between;
+      font-size: 0.78rem; margin-bottom: 8px;
+    }
+    .rate-highlight-box {
+      background: #F8FAFC; border: 2px solid #1E3A5F; border-radius: 7px;
+      padding: 8px 10px; margin: 6px 0;
+    }
+    .rate-pill {
+      display: inline-block; background: #1E3A5F; color: #FFFFFF;
+      font-weight: 800; font-size: 0.95rem; padding: 2px 8px; border-radius: 5px; margin-right: 4px;
+    }
+    .rate-pill-k { background: #0F766E; }
+    .rate-pill-ins { background: #991B1B; }
+
   </style>
 </head>
 <body>
@@ -319,15 +403,44 @@
             </div>
           </div>
           <div class="card-body">
+            <div id="als_alert_banner" class="als-alert-banner" role="alert">
+              <span id="als_alert_text">⏰ INTERVALL ABGELAUFEN!</span>
+              <button type="button" class="btn btn-outline" style="color:#fff; border-color:#fff;" onclick="dismissAlsAlert()">OK</button>
+            </div>
             <div class="timer-display">
               <div id="als_total_time">00:00</div>
-              <div class="timer-sub" id="als_cycle_info">2-Minuten-Zyklus: 02:00 verbleibend | Adrenalin-Timer: 04:00</div>
+              <div class="timer-sub" id="als_cycle_info">Zyklus: 02:00 | Adrenalin-Timer: 04:00</div>
             </div>
-            <div style="display:flex; gap:6px; flex-wrap:wrap; margin-bottom:10px;">
-              <button type="button" class="btn-secondary" onclick="logAlsEvent('⚡ Defibrillation / Rhythmuscheck (2-Min-Zyklus neu)')">⚡ Schock / Rhythmuscheck</button>
-              <button type="button" class="btn-secondary" onclick="logAlsEvent('💉 Adrenalin 1 mg i.v./i.o. gegeben')">💉 Adrenalin 1 mg</button>
-              <button type="button" class="btn-secondary" onclick="logAlsEvent('💊 Amiodaron 300 mg (bzw. 150 mg) gegeben')">💊 Amiodaron</button>
-              <button type="button" class="btn-secondary" onclick="logAlsEvent('🫀 ROSC erreicht!')">🫀 ROSC</button>
+            <div class="als-hero-actions">
+              <button type="button" id="btn_als_start_hero" class="btn-als-start-hero" onclick="startAlsTimer()">▶ START ALS-TIMER</button>
+              <button type="button" class="btn-secondary" onclick="pauseAlsTimer()">Pause</button>
+              <button type="button" class="btn-secondary" onclick="resetAlsTimer()">Reset</button>
+            </div>
+            <div class="als-stamp-grid">
+              <button type="button" class="als-stamp-btn" onclick="recordKeyStamp('SCHOCK', '⚡ Schock / Rhythmuscheck')">
+                ⚡ SCHOCK / RHYTHMUS <span class="stamp-sub" id="stamp_sub_SCHOCK">Letzter: – (Zyklus Reset)</span>
+              </button>
+              <button type="button" class="als-stamp-btn" onclick="recordKeyStamp('ADRENALIN', '💉 Adrenalin 1 mg')">
+                💉 ADRENALIN 1 mg <span class="stamp-sub" id="stamp_sub_ADRENALIN">Letzter: – (4-Min-Takt)</span>
+              </button>
+              <button type="button" class="als-stamp-btn" onclick="recordKeyStamp('AMIODARON', '💊 Amiodaron 300/150 mg')">
+                💊 AMIODARON <span class="stamp-sub" id="stamp_sub_AMIODARON">Letzter: –</span>
+              </button>
+              <button type="button" class="als-stamp-btn" style="border-color:#15803D; color:#14532D;" onclick="recordKeyStamp('ROSC', '🫀 ROSC erreicht')">
+                🫀 ROSC <span class="stamp-sub" id="stamp_sub_ROSC">Zeitpunkt: – (Timer Stopp)</span>
+              </button>
+            </div>
+            <div class="als-compact-bar">
+              <div>
+                <label for="als_cycle_preset" style="font-weight:700; color:var(--navy-dark);">Takt:</label>
+                <select id="als_cycle_preset" onchange="setAlsCyclePreset(this.value)" style="padding:2px 5px; border-radius:4px; border:1px solid var(--border-gray); font-size:0.76rem;">
+                  <option value="120" selected>2 Min. / Adr. 4 Min.</option>
+                  <option value="15">Test 15s / Adr. 30s</option>
+                </select>
+              </div>
+              <div style="display:flex; gap:5px;">
+                <button type="button" class="btn-secondary" style="padding:3px 7px; font-size:0.75rem;" onclick="testAlsAlarm()">🔔 Signal-Test</button>
+              </div>
             </div>
             <div class="res-box">
               <h4>Reversible Ursachen (4 H's &amp; HITS)</h4>
@@ -347,8 +460,26 @@
             </div>
             <div class="card-body">
               <div class="form-row">
+                <label>Geschlecht</label>
+                <select id="emerg_sex" onchange="syncPatientFrom('emerg_sex'); calcEmerg()">
+                  <option value="w" selected>weiblich (w)</option>
+                  <option value="m">männlich (m)</option>
+                </select>
+                <span class="note">Synchron mit allen Tabs</span>
+              </div>
+              <div class="form-row">
+                <label>Alter (Jahre)</label>
+                <input type="text" inputmode="decimal" pattern="[0-9.,]*" id="emerg_age" value="55" oninput="syncPatientFrom('emerg_age'); calcEmerg()" />
+                <span class="note">Synchron mit allen Tabs</span>
+              </div>
+              <div class="form-row">
+                <label>Größe (cm)</label>
+                <input type="text" inputmode="decimal" pattern="[0-9.,]*" id="emerg_height" value="172" oninput="syncPatientFrom('emerg_height'); calcEmerg()" />
+                <span class="note">Synchron mit allen Tabs</span>
+              </div>
+              <div class="form-row">
                 <label>Körpergewicht (kg)</label>
-                <input type="text" inputmode="decimal" pattern="[0-9.,]*" id="emerg_kg" value="80" oninput="calcEmerg()" />
+                <input type="text" inputmode="decimal" pattern="[0-9.,]*" id="emerg_kg" value="80" oninput="syncPatientFrom('emerg_kg'); calcEmerg()" />
                 <span class="note">Für Dantrolen &amp; Lipid 20 %</span>
               </div>
               <div id="emerg_out" style="margin-top:8px;"></div>
@@ -366,7 +497,7 @@
           <div class="card-body">
             <div class="form-row">
               <label>Geschlecht</label>
-              <select id="ren_sex" onchange="calcRenal()">
+              <select id="ren_sex" onchange="syncPatientFrom('ren_sex'); calcRenal()">
                 <option value="w">weiblich (w)</option>
                 <option value="m">männlich (m)</option>
               </select>
@@ -374,17 +505,17 @@
             </div>
             <div class="form-row">
               <label>Alter (Jahre)</label>
-              <input type="text" inputmode="decimal" pattern="[0-9.,]*" id="ren_age" value="65" oninput="calcRenal()" />
+              <input type="text" inputmode="decimal" pattern="[0-9.,]*" id="ren_age" value="65" oninput="syncPatientFrom('ren_age'); calcRenal()" />
               <span class="note">&lt; 18 J.: Schwartz-Formel</span>
             </div>
             <div class="form-row">
               <label>Körpergewicht (kg)</label>
-              <input type="text" inputmode="decimal" pattern="[0-9.,]*" id="ren_kg" value="75" oninput="calcRenal()" />
+              <input type="text" inputmode="decimal" pattern="[0-9.,]*" id="ren_kg" value="75" oninput="syncPatientFrom('ren_kg'); calcRenal()" />
               <span class="note">Für Cockcroft-Gault</span>
             </div>
             <div class="form-row">
               <label>Größe (cm)</label>
-              <input type="text" inputmode="decimal" pattern="[0-9.,]*" id="ren_height" value="170" oninput="calcRenal()" />
+              <input type="text" inputmode="decimal" pattern="[0-9.,]*" id="ren_height" value="170" oninput="syncPatientFrom('ren_height'); calcRenal()" />
               <span class="note">Für pädiatrische Schwartz-eGFR</span>
             </div>
             <div class="form-row">
@@ -414,16 +545,26 @@
           <div class="card-body">
             <div class="form-row">
               <label>Geschlecht</label>
-              <select id="vent_sex" onchange="calcVent()">
+              <select id="vent_sex" onchange="syncPatientFrom('vent_sex'); calcVent()">
                 <option value="w">weiblich (w)</option>
                 <option value="m">männlich (m)</option>
               </select>
               <span class="note">ARDSNet IBW</span>
             </div>
             <div class="form-row">
+              <label>Alter (Jahre)</label>
+              <input type="text" inputmode="decimal" pattern="[0-9.,]*" id="vent_age" value="55" oninput="syncPatientFrom('vent_age'); calcVent()" />
+              <span class="note">Synchron mit allen Tabs</span>
+            </div>
+            <div class="form-row">
               <label>Größe (cm)</label>
-              <input type="text" inputmode="decimal" pattern="[0-9.,]*" id="vent_height" value="172" oninput="calcVent()" />
+              <input type="text" inputmode="decimal" pattern="[0-9.,]*" id="vent_height" value="172" oninput="syncPatientFrom('vent_height'); calcVent()" />
               <span class="note">Bestimmt IBW &amp; Ziel-Vt</span>
+            </div>
+            <div class="form-row">
+              <label>Körpergewicht (kg)</label>
+              <input type="text" inputmode="decimal" pattern="[0-9.,]*" id="vent_weight" value="75" oninput="syncPatientFrom('vent_weight'); calcVent()" />
+              <span class="note">Synchron mit allen Tabs</span>
             </div>
             <div class="form-row">
               <label>Atemzugvolumen Vt (mL)</label>
@@ -476,8 +617,26 @@
           <div class="card-hdr"><span>Gerinnung, Fibrinogen &amp; PPSB (PBM)</span></div>
           <div class="card-body">
             <div class="form-row">
+              <label>Geschlecht</label>
+              <select id="coag_sex" onchange="syncPatientFrom('coag_sex'); calcCoag()">
+                <option value="w" selected>weiblich (w)</option>
+                <option value="m">männlich (m)</option>
+              </select>
+              <span class="note">Synchron mit allen Tabs</span>
+            </div>
+            <div class="form-row">
+              <label>Alter (Jahre)</label>
+              <input type="text" inputmode="decimal" pattern="[0-9.,]*" id="coag_age" value="55" oninput="syncPatientFrom('coag_age'); calcCoag()" />
+              <span class="note">Synchron mit allen Tabs</span>
+            </div>
+            <div class="form-row">
+              <label>Größe (cm)</label>
+              <input type="text" inputmode="decimal" pattern="[0-9.,]*" id="coag_height" value="172" oninput="syncPatientFrom('coag_height'); calcCoag()" />
+              <span class="note">Synchron mit allen Tabs</span>
+            </div>
+            <div class="form-row">
               <label>Körpergewicht (kg)</label>
-              <input type="text" inputmode="decimal" pattern="[0-9.,]*" id="coag_kg" value="80" oninput="calcCoag()" />
+              <input type="text" inputmode="decimal" pattern="[0-9.,]*" id="coag_kg" value="80" oninput="syncPatientFrom('coag_kg'); calcCoag()" />
               <span class="note">Basis für Substitution</span>
             </div>
             <div class="form-row">
@@ -527,15 +686,25 @@
           <div class="card-body">
             <div class="form-row">
               <label>Geschlecht</label>
-              <select id="el_sex" onchange="calcElyte()">
+              <select id="el_sex" onchange="syncPatientFrom('el_sex'); calcElyte()">
                 <option value="w">weiblich (w)</option>
                 <option value="m">männlich (m)</option>
               </select>
               <span class="note">TBW-Anteil (0,5 vs. 0,6)</span>
             </div>
             <div class="form-row">
+              <label>Alter (Jahre)</label>
+              <input type="text" inputmode="decimal" pattern="[0-9.,]*" id="el_age" value="55" oninput="syncPatientFrom('el_age'); calcElyte()" />
+              <span class="note">Synchron mit allen Tabs</span>
+            </div>
+            <div class="form-row">
+              <label>Größe (cm)</label>
+              <input type="text" inputmode="decimal" pattern="[0-9.,]*" id="el_height" value="172" oninput="syncPatientFrom('el_height'); calcElyte()" />
+              <span class="note">Synchron mit allen Tabs</span>
+            </div>
+            <div class="form-row">
               <label>Körpergewicht (kg)</label>
-              <input type="text" inputmode="decimal" pattern="[0-9.,]*" id="el_kg" value="75" oninput="calcElyte()" />
+              <input type="text" inputmode="decimal" pattern="[0-9.,]*" id="el_kg" value="75" oninput="syncPatientFrom('el_kg'); calcElyte()" />
               <span class="note">Für Adrogué-Madias &amp; K⁺</span>
             </div>
             <div class="form-row">
@@ -546,10 +715,12 @@
             <div class="form-row">
               <label>Infusionslösung Na⁺ (mmol/L)</label>
               <select id="el_na_inf" onchange="calcElyte()">
-                <option value="513">NaCl 3 % (513 mmol/L)</option>
-                <option value="154" selected>NaCl 0,9 % (154 mmol/L)</option>
-                <option value="130">Ringer-Acetat / Jonosteril (~130–140)</option>
-                <option value="77">NaCl 0,45 % (77 mmol/L)</option>
+                <option value="1711" selected>NaCl 10 % Perfusor (1711 mmol/L)</option>
+                <option value="140">ELO-MEL isoton (140 mmol/L Na⁺)</option>
+                <option value="131">Ringer-Lactat (131 mmol/L Na⁺)</option>
+                <option value="90_kadc">KADC (90 mmol/L Na⁺, 25 K⁺, 10 PO₄, Malat)</option>
+                <option value="154">NaCl 0,9 % (154 mmol/L)</option>
+                <option value="140_kadigo">Kadigo (140 mmol/L – ggf. anpassen)</option>
                 <option value="0">Glukose 5 % (0 mmol/L)</option>
               </select>
               <span class="note">Adrogué-Madias ΔNa/L</span>
@@ -600,7 +771,7 @@
           <div class="card-body">
             <div class="form-row">
               <label>Geschlecht</label>
-              <select id="bv_sex" onchange="syncFromBvToMeds(); calcBV();">
+              <select id="bv_sex" onchange="syncPatientFrom('bv_sex'); syncFromBvToMeds(); calcBV();">
                 <option value="w" selected>weiblich (w)</option>
                 <option value="m">männlich (m)</option>
               </select>
@@ -608,17 +779,17 @@
             </div>
             <div class="form-row">
               <label>Alter (Jahre)</label>
-              <input type="text" inputmode="decimal" pattern="[0-9.,]*" id="bv_age" value="55" enterkeyhint="next" oninput="calcBV()" />
+              <input type="text" inputmode="decimal" pattern="[0-9.,]*" id="bv_age" value="55" enterkeyhint="next" oninput="syncPatientFrom('bv_age'); calcBV()" />
               <span class="note">&lt; 16 J. = Pädiatrie</span>
             </div>
             <div class="form-row">
               <label>Größe (cm)</label>
-              <input type="text" inputmode="decimal" pattern="[0-9.,]*" id="bv_height" value="163" enterkeyhint="next" oninput="syncFromBvToMeds(); calcBV();" />
+              <input type="text" inputmode="decimal" pattern="[0-9.,]*" id="bv_height" value="163" enterkeyhint="next" oninput="syncPatientFrom('bv_height'); syncFromBvToMeds(); calcBV();" />
               <span class="note">Körpergröße (cm)</span>
             </div>
             <div class="form-row">
               <label>Gewicht aktuell TBW (kg)</label>
-              <input type="text" inputmode="decimal" pattern="[0-9.,]*" id="bv_weight" value="59" enterkeyhint="next" oninput="syncFromBvToMeds(); calcBV();" />
+              <input type="text" inputmode="decimal" pattern="[0-9.,]*" id="bv_weight" value="59" enterkeyhint="next" oninput="syncPatientFrom('bv_weight'); syncFromBvToMeds(); calcBV();" />
               <span class="note">Gemessenes Ist-Gewicht</span>
             </div>
             <div class="form-row">
@@ -889,11 +1060,13 @@
             <div class="form-row"><label>Harnstoff / BUN (mg/dl)</label><input type="text" inputmode="decimal" pattern="[0-9.,]*" id="bga_bun" placeholder="z. B. 30" enterkeyhint="next" oninput="calcBGA()" /><span class="note">Für Osmolalität</span></div>
             <div class="form-row"><label>Osmolalität gemessen (mOsm/kg)</label><input type="text" inputmode="decimal" pattern="[0-9.,]*" id="bga_osm_meas" placeholder="z. B. 295" enterkeyhint="next" oninput="calcBGA()" /><span class="note">Für Osmolalitätslücke</span></div>
 
-            <div class="sub-divider">Urindiagnostik (Optional – alle Felder auf einer Linie)</div>
+            <div class="sub-divider">Urindiagnostik (Optional)</div>
             <div class="form-row"><label>Urin-Natrium (mmol/L)</label><input type="text" inputmode="decimal" pattern="[0-9.,]*" id="bga_una" value="45" enterkeyhint="next" oninput="calcBGA()" /><span class="note">Für Urin-Anionenlücke</span></div>
             <div class="form-row"><label>Urin-Kalium (mmol/L)</label><input type="text" inputmode="decimal" pattern="[0-9.,]*" id="bga_uk" value="35" enterkeyhint="next" oninput="calcBGA()" /><span class="note">Für Urin-Anionenlücke</span></div>
             <div class="form-row"><label>Urin-Chlorid (mmol/L)</label><input type="text" inputmode="decimal" pattern="[0-9.,]*" id="bga_ucl" value="110" enterkeyhint="next" oninput="calcBGA()" /><span class="note">Für Urin-Anionenlücke</span></div>
             <div class="form-row"><label>Urin-pH</label><input type="text" inputmode="decimal" pattern="[0-9.,]*" id="bga_uph" value="5,2" enterkeyhint="next" oninput="calcBGA()" /><span class="note">RTA-Differenzierung</span></div>
+
+            <div class="sub-divider">Hämodynamik &amp; O₂-Transport (Optional)</div>
             <div class="form-row"><label>SpO₂ (%)</label><input type="text" inputmode="decimal" pattern="[0-9.,]*" id="bga_spo2" placeholder="z. B. 98" enterkeyhint="next" oninput="calcBGA()" /><span class="note">Optional (Norm ca. 95–100 %)</span></div>
             <div class="form-row"><label>Hb (g/dL)</label><input type="text" inputmode="decimal" pattern="[0-9.,]*" id="bga_hb" placeholder="z. B. 14,0" enterkeyhint="next" oninput="calcBGA()" /><span class="note">Optional (CaO₂ &amp; DO₂)</span></div>
             <div class="form-row"><label>ScvO₂ / SvO₂ (%)</label><input type="text" inputmode="decimal" pattern="[0-9.,]*" id="bga_svo2" placeholder="z. B. 72" enterkeyhint="next" oninput="calcBGA()" /><span class="note">Optional (Norm ≥ 70 % / 65–75 %)</span></div>
@@ -931,20 +1104,25 @@
           <div class="card-body">
             <div class="form-row">
               <label>Geschlecht</label>
-              <select id="med_sex" onchange="calcMeds()">
+              <select id="med_sex" onchange="syncPatientFrom('med_sex'); calcMeds()">
                 <option value="w" selected>weiblich (w)</option>
                 <option value="m">männlich (m)</option>
               </select>
-              <span class="note">Für IBW & LBW</span>
+              <span class="note">Für IBW &amp; LBW</span>
+            </div>
+            <div class="form-row">
+              <label>Alter (Jahre)</label>
+              <input type="text" inputmode="decimal" pattern="[0-9.,]*" id="med_age" value="55" oninput="syncPatientFrom('med_age'); calcMeds()" />
+              <span class="note">Synchron mit allen Tabs</span>
             </div>
             <div class="form-row">
               <label>Körpergröße (cm)</label>
-              <input type="text" inputmode="decimal" pattern="[0-9.,]*" id="med_height" value="163" enterkeyhint="next" oninput="calcMeds()" />
+              <input type="text" inputmode="decimal" pattern="[0-9.,]*" id="med_height" value="163" enterkeyhint="next" oninput="syncPatientFrom('med_height'); calcMeds()" />
               <span class="note">Größe in cm</span>
             </div>
             <div class="form-row">
               <label>Gemessenes Gewicht TBW (kg)</label>
-              <input type="text" inputmode="decimal" pattern="[0-9.,]*" id="med_tbw" value="59" enterkeyhint="done" oninput="calcMeds()" />
+              <input type="text" inputmode="decimal" pattern="[0-9.,]*" id="med_tbw" value="59" enterkeyhint="done" oninput="syncPatientFrom('med_tbw'); calcMeds()" />
               <span class="note">Total Body Weight</span>
             </div>
           </div>
@@ -1027,20 +1205,25 @@
             </div>
             <div class="form-row">
               <label>Geschlecht</label>
-              <select id="perf_sex" onchange="calcPerf()">
+              <select id="perf_sex" onchange="syncPatientFrom('perf_sex'); calcPerf()">
                 <option value="w" selected>weiblich (w)</option>
                 <option value="m">männlich (m)</option>
               </select>
               <span class="note">Für IBW &amp; LBW</span>
             </div>
             <div class="form-row">
+              <label>Alter (Jahre)</label>
+              <input type="text" inputmode="decimal" pattern="[0-9.,]*" id="perf_age" value="55" oninput="syncPatientFrom('perf_age'); calcPerf()" />
+              <span class="note">Synchron mit allen Tabs</span>
+            </div>
+            <div class="form-row">
               <label>Größe (cm)</label>
-              <input type="text" inputmode="decimal" pattern="[0-9.,]*" id="perf_height" value="163" enterkeyhint="next" oninput="calcPerf()" />
+              <input type="text" inputmode="decimal" pattern="[0-9.,]*" id="perf_height" value="163" enterkeyhint="next" oninput="syncPatientFrom('perf_height'); calcPerf()" />
               <span class="note">Für IBW / LBW (optional bei Kindern)</span>
             </div>
             <div class="form-row">
               <label>Gewicht TBW (kg)</label>
-              <input type="text" inputmode="decimal" pattern="[0-9.,]*" id="perf_weight" value="59" enterkeyhint="next" oninput="calcPerf()" />
+              <input type="text" inputmode="decimal" pattern="[0-9.,]*" id="perf_weight" value="59" enterkeyhint="next" oninput="syncPatientFrom('perf_weight'); calcPerf()" />
               <span class="note">Ist-Gewicht in kg</span>
             </div>
             <div class="form-row">
@@ -1202,7 +1385,7 @@
             </div>
             <div>
               <label for="abx_weight">Körpergewicht (kg, optional)</label>
-              <input type="number" step="0.5" min="1" max="300" id="abx_weight" placeholder="z. B. 80" oninput="renderAbx()">
+              <input type="number" step="0.5" min="1" max="300" id="abx_weight" placeholder="z. B. 80" oninput="syncPatientFrom('abx_weight'); renderAbx()">
             </div>
           </div>
           <div class="abx-alpha" id="abx_alpha"></div>
@@ -1292,7 +1475,56 @@
       btn.classList.add('active');
     }
 
-    // Enter-Taste springt wie Tabulator zum nächsten sichtbaren Eingabefeld
+    function isSelectableInput(el) {
+      if (!el || el.tagName !== 'INPUT') return false;
+      if (el.disabled || el.readOnly) return false;
+      const t = (el.type || 'text').toLowerCase();
+      return t === 'text' || t === 'number' || t === 'search' || t === 'tel';
+    }
+
+    function selectAllInputValue(el) {
+      if (!isSelectableInput(el) || !el.value) return;
+      const len = el.value.length;
+      try {
+        el.select();
+        if (typeof el.setSelectionRange === 'function') {
+          el.setSelectionRange(0, len);
+        }
+      } catch (_) {}
+      setTimeout(() => {
+        try {
+          if (document.activeElement === el && typeof el.setSelectionRange === 'function') {
+            el.setSelectionRange(0, el.value.length);
+          }
+        } catch (_) {}
+      }, 0);
+    }
+
+    // Beim Touch / Fokus in ein Eingabefeld den gesamten Wert markieren, damit neue Eingabe sofort ersetzt
+    document.addEventListener('pointerdown', function(e) {
+      const el = e.target && e.target.closest ? e.target.closest('input') : e.target;
+      if (!isSelectableInput(el)) return;
+      if (document.activeElement !== el) {
+        el.dataset.freshTouchSelect = '1';
+      }
+    }, true);
+
+    document.addEventListener('focusin', function(e) {
+      const el = e.target;
+      if (!isSelectableInput(el)) return;
+      selectAllInputValue(el);
+    });
+
+    document.addEventListener('click', function(e) {
+      const el = e.target && e.target.closest ? e.target.closest('input') : e.target;
+      if (!isSelectableInput(el)) return;
+      if (el.dataset.freshTouchSelect === '1') {
+        delete el.dataset.freshTouchSelect;
+        selectAllInputValue(el);
+      }
+    });
+
+    // Enter-Taste springt wie Tabulator zum nächsten sichtbaren Eingabefeld und markiert dessen Inhalt
     document.addEventListener('keydown', function(e) {
       if (e.key === 'Enter' && e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT')) {
         e.preventDefault();
@@ -1305,8 +1537,8 @@
           const next = fields[(idx + 1) % fields.length];
           if (next) {
             next.focus();
-            if (next.tagName === 'INPUT' && typeof next.select === 'function') {
-              try { next.select(); } catch (_) {}
+            if (isSelectableInput(next)) {
+              selectAllInputValue(next);
             }
           }
         }
@@ -2934,9 +3166,13 @@
     let alsRunning = false;
     let alsLastTickMs = null;
     let alsTotalSec = 0;
+    let alsCycleDefaultSec = 120;
+    let alsAdrDefaultSec = 240;
     let alsCycleSec = 120;
     let alsAdrSec = 240;
     let alsSoundEnabled = true;
+    let alsAudioCtx = null;
+    let alsSharedAudio = null;
 
     function fmtMMSS(sec) {
       const s = Math.max(0, Math.floor(sec));
@@ -2945,34 +3181,138 @@
       return `${mm}:${ss}`;
     }
 
+    function buildAlarmWavDataUri(urgent = true) {
+      const sampleRate = 8000;
+      const durationSec = urgent ? 1.35 : 0.30;
+      const numSamples = Math.floor(sampleRate * durationSec);
+      const pcm = new Uint8Array(numSamples);
+      for (let i = 0; i < numSamples; i++) {
+        const t = i / sampleRate;
+        let freq = 740;
+        if (urgent) {
+          const seg = Math.floor(t / 0.22) % 2;
+          freq = seg === 0 ? 988 : 1319;
+        } else {
+          freq = t < 0.14 ? 660 : 880;
+        }
+        const env = Math.min(1, (numSamples - i) / (sampleRate * 0.08));
+        const val = Math.sin(2 * Math.PI * freq * t) * 0.85 * env;
+        pcm[i] = Math.max(0, Math.min(255, Math.floor(128 + val * 127)));
+      }
+      const wavHeader = new ArrayBuffer(44);
+      const dv = new DataView(wavHeader);
+      const writeStr = (off, str) => { for (let j = 0; j < str.length; j++) dv.setUint8(off + j, str.charCodeAt(j)); };
+      writeStr(0, 'RIFF');
+      dv.setUint32(4, 36 + numSamples, true);
+      writeStr(8, 'WAVE');
+      writeStr(12, 'fmt ');
+      dv.setUint32(16, 16, true);
+      dv.setUint16(20, 1, true);
+      dv.setUint16(22, 1, true);
+      dv.setUint32(24, sampleRate, true);
+      dv.setUint32(28, sampleRate, true);
+      dv.setUint16(32, 1, true);
+      dv.setUint16(34, 8, true);
+      writeStr(36, 'data');
+      dv.setUint32(40, numSamples, true);
+
+      const bytes = new Uint8Array(44 + numSamples);
+      bytes.set(new Uint8Array(wavHeader), 0);
+      bytes.set(pcm, 44);
+      let bin = '';
+      for (let k = 0; k < bytes.length; k++) bin += String.fromCharCode(bytes[k]);
+      return 'data:audio/wav;base64,' + btoa(bin);
+    }
+
+    function unlockAudioOnGesture() {
+      try {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (AudioCtx) {
+          if (!alsAudioCtx) alsAudioCtx = new AudioCtx();
+          if (alsAudioCtx.state === 'suspended') alsAudioCtx.resume().catch(() => {});
+        }
+        if (!alsSharedAudio) {
+          alsSharedAudio = new Audio();
+          alsSharedAudio.preload = 'auto';
+        }
+        alsSharedAudio.src = buildAlarmWavDataUri(false);
+        alsSharedAudio.volume = 0.01;
+        const p = alsSharedAudio.play();
+        if (p && typeof p.catch === 'function') p.catch(() => {});
+      } catch (_) {}
+    }
+
+    function setAlsCyclePreset(val) {
+      const sec = parseInt(val, 10) || 120;
+      alsCycleDefaultSec = sec;
+      alsAdrDefaultSec = sec * 2;
+      alsCycleSec = alsCycleDefaultSec;
+      alsAdrSec = alsAdrDefaultSec;
+      resetKeyStamps();
+      updateAlsDisplay();
+    }
+
     function toggleAlsSound() {
       alsSoundEnabled = !alsSoundEnabled;
       const b = document.getElementById('btn_als_sound');
       if (b) b.textContent = alsSoundEnabled ? '🔊 Ton: AN' : '🔇 Ton: AUS';
-      if (alsSoundEnabled) playEmergTone(false);
+      if (alsSoundEnabled) {
+        unlockAudioOnGesture();
+        playEmergTone(false);
+      }
     }
 
     function playEmergTone(urgent = true) {
       if (!alsSoundEnabled) return;
+      const uri = buildAlarmWavDataUri(urgent);
       try {
-        const AudioCtx = window.AudioContext || window.webkitAudioContext;
-        if (!AudioCtx) return;
-        const ctx = new AudioCtx();
-        const notes = urgent ? [880, 1174.66, 880, 1174.66] : [660, 880];
-        notes.forEach((freq, idx) => {
-          const osc = ctx.createOscillator();
-          const gain = ctx.createGain();
-          osc.type = 'sine';
-          osc.frequency.setValueAtTime(freq, ctx.currentTime + idx * 0.16);
-          gain.gain.setValueAtTime(0.22, ctx.currentTime + idx * 0.16);
-          gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + idx * 0.16 + 0.14);
-          osc.connect(gain);
-          gain.connect(ctx.destination);
-          osc.start(ctx.currentTime + idx * 0.16);
-          osc.stop(ctx.currentTime + idx * 0.16 + 0.15);
-        });
-        setTimeout(() => { try { ctx.close(); } catch (_) {} }, 1200);
+        if (alsSharedAudio) {
+          alsSharedAudio.pause();
+          alsSharedAudio.currentTime = 0;
+          alsSharedAudio.src = uri;
+          alsSharedAudio.volume = 1.0;
+          const p = alsSharedAudio.play();
+          if (p && typeof p.catch === 'function') p.catch(() => {});
+        }
       } catch (_) {}
+      try {
+        const aud2 = new Audio(uri);
+        aud2.volume = 1.0;
+        const p2 = aud2.play();
+        if (p2 && typeof p2.catch === 'function') p2.catch(() => {});
+      } catch (_) {}
+      try {
+        if (alsAudioCtx) {
+          if (alsAudioCtx.state === 'suspended') alsAudioCtx.resume().catch(() => {});
+          const pattern = urgent
+            ? [
+                { f: 987.77, d: 0.18, gap: 0.22 },
+                { f: 1318.51, d: 0.18, gap: 0.22 },
+                { f: 987.77, d: 0.18, gap: 0.22 },
+                { f: 1318.51, d: 0.28, gap: 0.32 }
+              ]
+            : [{ f: 659.25, d: 0.12, gap: 0.15 }, { f: 880.00, d: 0.14, gap: 0.18 }];
+          let offset = 0;
+          pattern.forEach(note => {
+            const osc = alsAudioCtx.createOscillator();
+            const gain = alsAudioCtx.createGain();
+            osc.type = urgent ? 'square' : 'sine';
+            osc.frequency.setValueAtTime(note.f, alsAudioCtx.currentTime + offset);
+            gain.gain.setValueAtTime(urgent ? 0.30 : 0.15, alsAudioCtx.currentTime + offset);
+            gain.gain.exponentialRampToValueAtTime(0.001, alsAudioCtx.currentTime + offset + note.d);
+            osc.connect(gain);
+            gain.connect(alsAudioCtx.destination);
+            osc.start(alsAudioCtx.currentTime + offset);
+            osc.stop(alsAudioCtx.currentTime + offset + note.d + 0.02);
+            offset += note.gap;
+          });
+        }
+      } catch (_) {}
+    }
+
+    function dismissAlsAlert() {
+      const banner = document.getElementById('als_alert_banner');
+      if (banner) banner.classList.remove('active');
     }
 
     function triggerVisualAlert(bannerMsg) {
@@ -2982,7 +3322,16 @@
         void box.offsetWidth;
         box.classList.add('timer-alert-flash');
       }
-      if (bannerMsg) showToast(bannerMsg);
+      const banner = document.getElementById('als_alert_banner');
+      const txtEl = document.getElementById('als_alert_text');
+      if (txtEl && bannerMsg) txtEl.textContent = bannerMsg;
+      if (banner) banner.classList.add('active');
+    }
+
+    function testAlsAlarm() {
+      unlockAudioOnGesture();
+      triggerVisualAlert('🔔 TEST-ALARM: Akustisches & optisches Signal aktiv!');
+      playEmergTone(true);
     }
 
     function advanceAlsClock() {
@@ -2992,23 +3341,33 @@
       if (elapsedSec <= 0) return;
       alsLastTickMs += elapsedSec * 1000;
 
+      let firedCycle = false;
+      let firedAdr = false;
+
       for (let i = 0; i < elapsedSec; i++) {
         alsTotalSec += 1;
         alsCycleSec -= 1;
         alsAdrSec -= 1;
         if (alsCycleSec <= 0) {
-          alsCycleSec = 120;
-          logAlsEvent('⏰ 2 Minuten abgelaufen – Rhythmusanalyse / Helferwechsel!');
-          playEmergTone(true);
-          triggerVisualAlert('⏰ 2-Minuten-Zyklus abgelaufen: Rhythmuscheck!');
+          alsCycleSec = alsCycleDefaultSec;
+          firedCycle = true;
+          logAlsEvent('⏰ Zyklus abgelaufen – Rhythmusanalyse / Helferwechsel!');
         }
         if (alsAdrSec <= 0) {
-          alsAdrSec = 240;
-          logAlsEvent('⏰ 4 Minuten seit letztem Adrenalin – Adrenalin 1 mg prüfen!');
-          playEmergTone(true);
-          triggerVisualAlert('⏰ Adrenalin-Intervall (4 Min.) abgelaufen!');
+          alsAdrSec = alsAdrDefaultSec;
+          firedAdr = true;
+          logAlsEvent('⏰ Adrenalin-Intervall abgelaufen – Adrenalin 1 mg prüfen!');
         }
       }
+
+      if (firedCycle || firedAdr) {
+        const msg = firedCycle && firedAdr
+          ? '⏰ Rhythmuscheck & Adrenalin-Intervall fällig!'
+          : (firedCycle ? '⏰ Zyklus abgelaufen: Rhythmuscheck!' : '⏰ Adrenalin-Intervall abgelaufen!');
+        triggerVisualAlert(msg);
+        playEmergTone(true);
+      }
+
       updateAlsDisplay();
     }
 
@@ -3019,22 +3378,56 @@
       tEl.textContent = fmtMMSS(alsTotalSec);
       const cycWarn = alsCycleSec <= 15 ? ' ⚠️ RHYTHMUSCHECK!' : '';
       const adrWarn = alsAdrSec <= 15 ? ' ⚠️ ADRENALIN 1 mg!' : '';
-      cEl.textContent = `2-Min-Zyklus: ${fmtMMSS(alsCycleSec)}${cycWarn} | Adrenalin-Timer: ${fmtMMSS(alsAdrSec)}${adrWarn}`;
+      cEl.textContent = `Zyklus: ${fmtMMSS(alsCycleSec)}${cycWarn} | Adrenalin-Timer: ${fmtMMSS(alsAdrSec)}${adrWarn}`;
+    }
+
+    function recordKeyStamp(kind, label) {
+      advanceAlsClock();
+      const stampStr = fmtMMSS(alsTotalSec);
+      const subEl = document.getElementById('stamp_sub_' + kind);
+      if (subEl) {
+        if (kind === 'SCHOCK') {
+          alsCycleSec = alsCycleDefaultSec;
+          subEl.textContent = `Letzter: ${stampStr} (Zyklus neu)`;
+        } else if (kind === 'ADRENALIN') {
+          alsAdrSec = alsAdrDefaultSec;
+          subEl.textContent = `Letzter: ${stampStr} (4-Min neu)`;
+        } else if (kind === 'ROSC') {
+          pauseAlsTimer();
+          subEl.textContent = `ROSC bei ${stampStr} (gestoppt)`;
+        } else {
+          subEl.textContent = `Letzter: ${stampStr}`;
+        }
+      }
+      logAlsEvent(`${label} (Zeitstempel ${stampStr})`);
+    }
+
+    function resetKeyStamps() {
+      const s1 = document.getElementById('stamp_sub_SCHOCK');
+      const s2 = document.getElementById('stamp_sub_ADRENALIN');
+      const s3 = document.getElementById('stamp_sub_AMIODARON');
+      const s4 = document.getElementById('stamp_sub_ROSC');
+      if (s1) s1.textContent = 'Letzter: – (Zyklus Reset)';
+      if (s2) s2.textContent = 'Letzter: – (4-Min-Takt)';
+      if (s3) s3.textContent = 'Letzter: –';
+      if (s4) s4.textContent = 'Zeitpunkt: – (Timer Stopp)';
     }
 
     function logAlsEvent(msg) {
       const logEl = document.getElementById('als_log');
       if (!logEl) return;
-      if (msg.includes('Defibrillation')) alsCycleSec = 120;
-      if (msg.includes('Adrenalin')) alsAdrSec = 240;
+      if (msg.includes('Schock') || msg.includes('Defibrillation')) alsCycleSec = alsCycleDefaultSec;
+      if (msg.includes('Adrenalin 1 mg')) alsAdrSec = alsAdrDefaultSec;
       if (msg.includes('ROSC')) pauseAlsTimer();
       updateAlsDisplay();
-      const entry = `<div><strong>[${fmtMMSS(alsTotalSec)}]</strong> ${msg}</div>`;
+      const entry = `<div style="font-size:0.78rem;"><strong>[${fmtMMSS(alsTotalSec)}]</strong> ${msg}</div>`;
       if (logEl.innerHTML.includes('Ereignisprotokoll:')) logEl.innerHTML = entry;
       else logEl.innerHTML = entry + logEl.innerHTML;
     }
 
     function startAlsTimer() {
+      unlockAudioOnGesture();
+      dismissAlsAlert();
       advanceAlsClock();
       if (alsRunning) return;
       if (alsTotalSec === 0) logAlsEvent('▶️ Reanimation / ALS-Timer gestartet');
@@ -3059,9 +3452,10 @@
 
     function resetAlsTimer() {
       pauseAlsTimer();
+      dismissAlsAlert();
       alsTotalSec = 0;
-      alsCycleSec = 120;
-      alsAdrSec = 240;
+      alsCycleSec = alsCycleDefaultSec;
+      alsAdrSec = alsAdrDefaultSec;
       updateAlsDisplay();
       const logEl = document.getElementById('als_log');
       if (logEl) logEl.innerHTML = '<em>Ereignisprotokoll: Zurückgesetzt.</em>';
@@ -3081,9 +3475,6 @@
         out.innerHTML = '<div class="res-box"><p>Bitte Körpergewicht in kg eingeben.</p></div>';
         return;
       }
-      // Agilus (Dantrolen 120 mg/Durchstechflasche):
-      // Rekonstitution mit 20 mL Aqua ad inj. -> Endvolumen 22,6 mL (5,3 mg/mL)
-      // Initialbolus 2,5 mg/kg i.v. (max. Einzeldosis 300 mg = 2,5 Flaschen = 56,5 mL), Wiederholung alle 10 Min.
       const dantRawMg = 2.5 * kg;
       const dantBolusMg = Math.min(300, dantRawMg);
       const dantVolMl = dantBolusMg / 5.3;
@@ -3101,14 +3492,22 @@
         <div class="res-box" style="border-left-color:#9B1C1C; background:#FEF2F2;">
           <h4>🔥 Maligne Hyperthermie (MH) – Agilus® (Dantrolen 120 mg)</h4>
           <p><strong>Sofortmaßnahmen:</strong> Trigger STOP, 100 % O₂, Hyperventilation, Kühlung. <em>Rekonstitution:</em> 1 Flasche (120 mg) + <strong>20 mL Aqua</strong> → <strong>22,6 mL</strong> (<strong>5,3 mg/mL</strong>; streng i.v., pH 9,5).</p>
-          <p style="margin-top:4px;"><strong>Bolus (2,5 mg/kg, alle 10 Min. bis Besserung):</strong> <strong>${fmt(dantBolusMg, 0)} mg</strong> = <strong>${fmt(dantVolMl, 1)} mL</strong> (≈ <strong>${dantVialsInit} Flasche(n)</strong> à 120 mg)${capNote}.<br>
-          <strong>Kumulativ-Richtwert (10 mg/kg):</strong> <strong>${fmt(dantMaxMg, 0)} mg</strong> (≈ <strong>${dantVialsMax} Flaschen</strong>; bei ≥ 10 mg/kg MH-Diagnose erneut prüfen).</p>
+          <div class="dose-hero-box">
+            <div style="font-size:0.78rem; font-weight:700; color:#991B1B; text-transform:uppercase; margin-bottom:3px;">Initialdosis / Bolus (2,5 mg/kg, max. 300 mg)</div>
+            <span class="dose-pill">${fmt(dantBolusMg, 0)} mg</span>
+            <span class="dose-pill" style="background:#7F1D1D;">${fmt(dantVolMl, 1)} mL Lösung</span>
+            <strong style="color:#7F1D1D;">(≈ ${dantVialsInit} Flasche(n) à 120 mg)</strong>${capNote}
+          </div>
+          <p style="margin-top:4px;"><strong>Wiederholung:</strong> Alle 10 Min. bis Besserung | <strong>Kumulativ-Richtwert (10 mg/kg):</strong> <strong>${fmt(dantMaxMg, 0)} mg</strong> (≈ <strong>${dantVialsMax} Flaschen</strong>; bei ≥ 10 mg/kg MH-Diagnose erneut prüfen).</p>
         </div>
         <div class="res-box" style="border-left-color:#B45309; background:#FFFBEB;">
           <h4>💉 Lokalanästhetika-Intoxikation (LAST) – Lipid 20 %</h4>
-          <p><strong>Initialbolus (1,5 mL/kg über 2–3 Min.):</strong> <strong>${fmt(lipBolus, 0)} mL</strong> Lipidemulsion 20 % i.v.<br>
-          <strong>Anschluss-Infusion (0,25 mL/kg/min = 15 mL/kg/h):</strong> <strong>${fmt(lipInf15, 0)} mL/h</strong> (bei Instabilität auf 30 mL/kg/h verdoppeln + bis zu 2× Bolus wiederholen).<br>
-          <strong>Maximaldosis (12 mL/kg):</strong> <strong>${fmt(lipMax, 0)} mL</strong> | <em>CAVE:</em> Kein Vasopressin; Adrenalin bei CPR niedrig dosiert (&le; 1 µg/kg) erwägen.</p>
+          <div class="dose-hero-box dose-hero-lipid">
+            <div style="font-size:0.78rem; font-weight:700; color:#92400E; text-transform:uppercase; margin-bottom:3px;">Initialbolus (1,5 mL/kg über 2–3 Min. i.v.)</div>
+            <span class="dose-pill dose-pill-lipid">${fmt(lipBolus, 0)} mL Lipid 20 %</span>
+            <strong style="color:#78350F;">Anschluss-Infusion: ${fmt(lipInf15, 0)} mL/h</strong> <span class="note">(15 mL/kg/h; bei Instabilität <strong>${fmt(lipInf30, 0)} mL/h</strong> = 30 mL/kg/h)</span>
+          </div>
+          <p><strong>Maximaldosis (12 mL/kg):</strong> <strong>${fmt(lipMax, 0)} mL</strong> | <em>CAVE:</em> Kein Vasopressin; Adrenalin bei CPR niedrig dosiert (&le; 1 µg/kg) erwägen.</p>
         </div>
       `;
     }
@@ -3288,7 +3687,8 @@
       const sex = document.getElementById('el_sex')?.value || 'w';
       const kg = num(document.getElementById('el_kg')?.value);
       const naCur = num(document.getElementById('el_na_cur')?.value);
-      const naInf = num(document.getElementById('el_na_inf')?.value);
+      const naInfRaw = document.getElementById('el_na_inf')?.value || '';
+      const naInf = naInfRaw === '90_kadc' ? 90 : (naInfRaw === '140_kadigo' ? 140 : num(naInfRaw));
       const kCur = num(document.getElementById('el_k_cur')?.value);
       const kTgt = num(document.getElementById('el_k_tgt')?.value);
       const ca = num(document.getElementById('el_ca')?.value);
@@ -3304,19 +3704,36 @@
       if (!isNaN(tbw) && !isNaN(naCur) && !isNaN(naInf)) {
         const deltaNaPerL = (naInf - naCur) / (tbw + 1);
         const volFor6 = deltaNaPerL !== 0 ? Math.abs((6 / deltaNaPerL) * 1000) : NaN;
-        naHtml = `<div class="res-box"><h4>Natrium-Korrektur (Adrogué-Madias)</h4>
-          <p>1 Liter gewählte Infusionslösung ändert Serum-Na⁺ um: <strong>${deltaNaPerL >= 0 ? "+" : ""}${fmt(deltaNaPerL, 2)} mmol/L</strong> (TBW ≈ ${fmt(tbw, 1)} L)</p>
-          <p style="margin-top:4px;">Volumen für max. ±6 mmol/L in 24 h: <strong>${fmt(volFor6, 0)} mL</strong> (≈ <strong>${fmt(volFor6 / 24, 0)} mL/h</strong>)<br>
-          <span class="note">Sicherheitsgrenze: max. 6–8 mmol/L pro 24 h (osmotisches Demyelinisierungssyndrom vermeiden!).</span></p>
+        const rateMlH = isFinite(volFor6) ? (volFor6 / 24) : NaN;
+        const naLabel = naInfRaw === '1711' ? "NaCl 10 % (1711 mmol/L)"
+        : naInfRaw === '140' ? "ELO-MEL isoton (140 mmol/L)"
+        : naInfRaw === '131' ? "Ringer-Lactat (131 mmol/L)"
+        : naInfRaw === '90_kadc' ? "KADC (90 mmol/L Na⁺; 25 K⁺, 10 PO₄, Malat)"
+        : naInfRaw === '140_kadigo' ? "Kadigo (140 mmol/L – ggf. anpassen)"
+        : `${fmt(naInf, 0)} mmol/L`;
+        naHtml = `<div class="res-box"><h4>Natrium-Korrektur (Adrogué-Madias) – ${naLabel}</h4>
+          <p>ΔNa⁺ pro 1 L Infusion: <strong>${deltaNaPerL >= 0 ? "+" : ""}${fmt(deltaNaPerL, 2)} mmol/L</strong> (TBW ≈ ${fmt(tbw, 1)} L) | 24h-Volumen für max. ±6 mmol/L: <strong>${fmt(volFor6, 0)} mL</strong></p>
+          <div class="rate-highlight-box">
+            <div style="font-size:0.75rem; font-weight:700; color:#1E3A5F; text-transform:uppercase;">Laufrate Natrium (max. ±6 mmol/L / 24 h)</div>
+            <span class="rate-pill">${fmt(rateMlH, 1)} mL/h</span>
+            <span class="note">(bei gewählter Lösung ${naLabel}; max. 6–8 mmol/L pro 24 h einhalten!)</span>
+          </div>
         </div>`;
       }
 
       let kHtml = "";
       if (!isNaN(tbw) && !isNaN(kCur) && !isNaN(kTgt)) {
         const kDef = Math.max(0, (kTgt - kCur) * tbw);
-        kHtml = `<div class="res-box"><h4>Kalium-Defizit (Schätzwert)</h4>
-          <p>Geschätztes Defizit: <strong>${fmt(kDef, 0)} mmol K⁺</strong> (zzgl. laufender Verluste; KCl 7,45 % = 1 mmol/mL).<br>
-          <span class="note">Max. Laufrate: peripher ≤ 10 mmol/h, zentral (ZVK + Monitoring) ≤ 20 mmol/h.</span></p>
+        const minHoursCentral = kDef / 20;
+        const minHoursPeriph = kDef / 10;
+        kHtml = `<div class="res-box"><h4>Kalium-Defizit &amp; Perfusor-/Infusions-Laufrate</h4>
+          <p>Geschätztes Defizit: <strong>${fmt(kDef, 0)} mmol K⁺</strong> (zzgl. laufender Verluste; KCl 7,45 % = 1 mmol/mL${naInfRaw === "90_kadc" ? " | KADC enthält 25 mmol K⁺ &amp; 10 mmol Phosphat/L" : ""})</p>
+          <div class="rate-highlight-box" style="border-color:#0F766E;">
+            <div style="font-size:0.75rem; font-weight:700; color:#0F766E; text-transform:uppercase;">Laufrate Kalium (Sicherheitsgrenzen)</div>
+            <span class="rate-pill rate-pill-k">Zentral max. 20 mmol/h</span>
+            <span class="rate-pill rate-pill-k" style="background:#115E59;">Peripher max. 10 mmol/h</span>
+            <span class="note">(Rechnerische Mindestdauer für ${fmt(kDef, 0)} mmol: zentral ≥ ${fmt(minHoursCentral, 1)} h / peripher ≥ ${fmt(minHoursPeriph, 1)} h)</span>
+          </div>
         </div>`;
       }
 
@@ -3330,19 +3747,145 @@
 
       let bzHtml = "";
       if (!isNaN(bz)) {
+        let insRateText = "0 IE/h (0 mL/h)";
         let bzAdvice = "Im ITS-Zielbereich (140–180 mg/dL) – keine akute Insulin-Steigerung nötig.";
-        if (bz > 250) bzAdvice = "Deutlich erhöht (&gt; 250 mg/dL): Altinsulin-Perfusor (z. B. 50 IE / 50 mL NaCl 0,9 % = 1 IE/mL) starten (z. B. 2–4 IE/h), Ketone/K⁺ prüfen.";
-        else if (bz > 180) bzAdvice = "Erhöht (&gt; 180 mg/dL): Altinsulin-Perfusor (1 IE/mL) mit ca. 1–2 IE/h starten, stündliche BZ-Kontrolle.";
-        else if (bz < 70) bzAdvice = "⚠️ Hypoglykämie (&lt; 70 mg/dL): Sofort 10–20 g Glukose i.v. (z. B. 50–100 mL Glukose 20 % oder 25–50 mL G40 %), Kontrolle nach 15 Min.";
-        bzHtml = `<div class="res-box"><h4>Blutzucker &amp; Insulin-Orientierung</h4>
-          <p>Aktueller BZ: <strong>${fmt(bz, 0)} mg/dL</strong> (${fmt(bz / 18.018, 1)} mmol/L) → ${bzAdvice}</p>
+        if (bz > 250) {
+          insRateText = "3–4 IE/h (= 3–4 mL/h bei 1 IE/mL)";
+          bzAdvice = "Deutlich erhöht (> 250 mg/dL): Altinsulin-Perfusor (50 IE / 50 mL NaCl 0,9 % = 1 IE/mL) starten, K⁺ & Ketone prüfen.";
+        } else if (bz > 180) {
+          insRateText = "1–2 IE/h (= 1–2 mL/h bei 1 IE/mL)";
+          bzAdvice = "Erhöht (> 180 mg/dL): Altinsulin-Perfusor (1 IE/mL) starten, stündliche BZ-Kontrolle.";
+        } else if (bz < 70) {
+          insRateText = "STOP Insulin (0 IE/h)";
+          bzAdvice = "⚠️ Hypoglykämie (< 70 mg/dL): Insulin sofort pausieren & 10–20 g Glukose i.v. verabreichen, Kontrolle nach 15 Min.";
+        }
+        bzHtml = `<div class="res-box"><h4>Blutzucker &amp; Insulin-Perfusor-Laufrate</h4>
+          <p>Aktueller BZ: <strong>${fmt(bz, 0)} mg/dL</strong> (${fmt(bz / 18.018, 1)} mmol/L) – ${bzAdvice}</p>
+          <div class="rate-highlight-box" style="border-color:#991B1B;">
+            <div style="font-size:0.75rem; font-weight:700; color:#991B1B; text-transform:uppercase;">Laufrate Altinsulin-Perfusor (Standard 1 IE/mL)</div>
+            <span class="rate-pill rate-pill-ins">${insRateText}</span>
+            <span class="note">(BZ-Kontrolle stündlich; Sensitivität bei Steroiden/Sepsis/Adipositas anpassen)</span>
+          </div>
         </div>`;
       }
 
       out.innerHTML = naHtml + kHtml + caHtml + bzHtml;
     }
 
+
+    // ==================== GLOBALE PATIENTEN-SYNCHRONISATION (ALTER, GRÖSSE, GEWICHT, GESCHLECHT) ====================
+    const PATIENT_GROUPS = {
+      sex:    ['bv_sex', 'med_sex', 'perf_sex', 'ren_sex', 'vent_sex', 'el_sex', 'emerg_sex', 'coag_sex'],
+      age:    ['bv_age', 'ren_age', 'emerg_age', 'coag_age', 'el_age', 'vent_age', 'med_age', 'perf_age'],
+      height: ['bv_height', 'med_height', 'perf_height', 'ren_height', 'vent_height', 'emerg_height', 'coag_height', 'el_height'],
+      weight: ['bv_weight', 'med_tbw', 'perf_weight', 'ren_kg', 'emerg_kg', 'coag_kg', 'el_kg', 'vent_weight', 'abx_weight']
+    };
+    const patientState = { sex: 'w', age: '55', height: '172', weight: '75' };
+    let isSyncingPatient = false;
+
+    function recalcAllPatientTabs(skipFn) {
+      if (skipFn !== 'calcBV' && typeof calcBV === 'function') calcBV();
+      if (skipFn !== 'calcMeds' && typeof calcMeds === 'function') calcMeds();
+      if (skipFn !== 'calcPerf' && typeof calcPerf === 'function') calcPerf();
+      if (skipFn !== 'calcRenal' && typeof calcRenal === 'function') calcRenal();
+      if (skipFn !== 'calcVent' && typeof calcVent === 'function') calcVent();
+      if (skipFn !== 'calcCoag' && typeof calcCoag === 'function') calcCoag();
+      if (skipFn !== 'calcElyte' && typeof calcElyte === 'function') calcElyte();
+      if (skipFn !== 'calcEmerg' && typeof calcEmerg === 'function') calcEmerg();
+      if (skipFn !== 'calcKgDoseHint' && typeof calcKgDoseHint === 'function') calcKgDoseHint();
+    }
+
+    function applyPatientStateToAllFields(exceptId) {
+      isSyncingPatient = true;
+      try {
+        Object.keys(PATIENT_GROUPS).forEach(groupName => {
+          const val = patientState[groupName];
+          if (val === undefined || val === null || val === '') return;
+          PATIENT_GROUPS[groupName].forEach(targetId => {
+            if (targetId === exceptId) return;
+            const tEl = document.getElementById(targetId);
+            if (tEl && tEl.value !== val) {
+              tEl.value = val;
+            }
+          });
+        });
+        const ageNum = num(patientState.age);
+        const ageGrp = document.getElementById('perf_age_group');
+        if (ageGrp && !isNaN(ageNum) && ageNum > 0) {
+          ageGrp.value = ageNum < 16 ? 'child' : 'adult';
+        }
+      } finally {
+        isSyncingPatient = false;
+      }
+    }
+
+    function syncPatientFrom(sourceId) {
+      if (isSyncingPatient) return;
+      const srcEl = document.getElementById(sourceId);
+      if (!srcEl) return;
+      const val = srcEl.value;
+
+      let groupName = null;
+      for (const [g, ids] of Object.entries(PATIENT_GROUPS)) {
+        if (ids.includes(sourceId)) {
+          groupName = g;
+          break;
+        }
+      }
+      if (!groupName) return;
+
+      patientState[groupName] = val;
+      applyPatientStateToAllFields(sourceId);
+
+      const callerMap = {
+        bv_sex: 'calcBV', bv_age: 'calcBV', bv_height: 'calcBV', bv_weight: 'calcBV',
+        med_sex: 'calcMeds', med_age: 'calcMeds', med_height: 'calcMeds', med_tbw: 'calcMeds',
+        perf_sex: 'calcPerf', perf_age: 'calcPerf', perf_height: 'calcPerf', perf_weight: 'calcPerf',
+        ren_sex: 'calcRenal', ren_age: 'calcRenal', ren_height: 'calcRenal', ren_kg: 'calcRenal',
+        vent_sex: 'calcVent', vent_age: 'calcVent', vent_height: 'calcVent', vent_weight: 'calcVent',
+        emerg_sex: 'calcEmerg', emerg_age: 'calcEmerg', emerg_height: 'calcEmerg', emerg_kg: 'calcEmerg',
+        coag_sex: 'calcCoag', coag_age: 'calcCoag', coag_height: 'calcCoag', coag_kg: 'calcCoag',
+        el_sex: 'calcElyte', el_age: 'calcElyte', el_height: 'calcElyte', el_kg: 'calcElyte',
+        abx_weight: 'calcKgDoseHint'
+      };
+      recalcAllPatientTabs(callerMap[sourceId]);
+    }
+
+    document.addEventListener('input', function(e) {
+      if (isSyncingPatient || !e.target || !e.target.id) return;
+      for (const ids of Object.values(PATIENT_GROUPS)) {
+        if (ids.includes(e.target.id)) {
+          syncPatientFrom(e.target.id);
+          break;
+        }
+      }
+    });
+
+    document.addEventListener('change', function(e) {
+      if (isSyncingPatient || !e.target || !e.target.id) return;
+      for (const ids of Object.values(PATIENT_GROUPS)) {
+        if (ids.includes(e.target.id)) {
+          syncPatientFrom(e.target.id);
+          break;
+        }
+      }
+    });
+
+    const _origSwitchTab = typeof switchTab === 'function' ? switchTab : null;
+    if (_origSwitchTab) {
+      switchTab = function(id, btn) {
+        _origSwitchTab(id, btn);
+        applyPatientStateToAllFields(null);
+        recalcAllPatientTabs(null);
+      };
+    }
+
     // Init
+    patientState.sex = document.getElementById('bv_sex')?.value || 'w';
+    patientState.age = document.getElementById('bv_age')?.value || '55';
+    patientState.height = document.getElementById('bv_height')?.value || '172';
+    patientState.weight = document.getElementById('bv_weight')?.value || '75';
+    applyPatientStateToAllFields(null);
     initAbxAndIndik();
     resetBvDemo();
     calcPerf();
