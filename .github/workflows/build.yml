@@ -22,9 +22,9 @@ jobs:
           if [ -f logo.png ]; then cp logo.png www/logo.png; fi
           npm init -y
           npm i @capacitor/core@7 @capacitor/cli@7 @capacitor/ios@7
-          npx cap init "Klinische Rechner" com.bga.volumenmanagement --web-dir www
+          npx cap init "AnaeICU" com.bga.volumenmanagement --web-dir www
           npx cap add ios
-          /usr/libexec/PlistBuddy -c "Set :CFBundleDisplayName Klinische Rechner" ios/App/App/Info.plist
+          /usr/libexec/PlistBuddy -c "Set :CFBundleDisplayName 'Anä & ICU'" ios/App/App/Info.plist
           npx cap sync ios
           if [ -f icon.png ]; then SRC=icon.png; else SRC=$(ls icon.* 2>/dev/null | head -n 1); fi
           ICON=$(find ios/App/App/Assets.xcassets/AppIcon.appiconset -name "*.png" | head -n 1)
