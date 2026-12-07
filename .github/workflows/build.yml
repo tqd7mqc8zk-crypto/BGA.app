@@ -19,6 +19,7 @@ jobs:
         run: |
           mkdir -p www
           cp index.html www/index.html
+          sed -i '' -e 's/env(safe-area-inset-top, *0px)/0px/g' -e 's/env(safe-area-inset-top)/0px/g' www/index.html
           if [ -f logo.png ]; then cp logo.png www/logo.png; fi
           npm init -y
           npm i @capacitor/core@7 @capacitor/cli@7 @capacitor/ios@7 @capacitor/status-bar@7
