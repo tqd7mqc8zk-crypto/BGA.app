@@ -21,8 +21,26 @@ jobs:
           cp index.html www/index.html
           if [ -f logo.png ]; then cp logo.png www/logo.png; fi
           npm init -y
-          npm i @capacitor/core@7 @capacitor/cli@7 @capacitor/ios@7
+          npm i @capacitor/core@7 @capacitor/cli@7 @capacitor/ios@7 @capacitor/status-bar@7
           npx cap init "AnaeICU" com.bga.volumenmanagement --web-dir www
+          rm -f capacitor.config.ts capacitor.config.json
+          cat > capacitor.config.json << 'EOF'
+          {
+            "appId": "com.bga.volumenmanagement",
+            "appName": "AnaeICU",
+            "webDir": "www",
+            "backgroundColor": "#1B365D",
+            "ios": {
+              "contentInset": "always",
+              "backgroundColor": "#1B365D"
+            },
+            "plugins": {
+              "StatusBar": {
+                "style": "DARK"
+              }
+            }
+          }
+          EOF
           npx cap add ios
           /usr/libexec/PlistBuddy -c "Set :CFBundleDisplayName 'Anä & ICU'" ios/App/App/Info.plist
           npx cap sync ios
