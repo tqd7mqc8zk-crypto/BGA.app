@@ -1,0 +1,1194 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<title>Klinische Rechner – Anästhesie &amp; Intensivmedizin</title>
+<style>
+  :root {
+    --safe-top: env(safe-area-inset-top, 0px);
+    --safe-bottom: env(safe-area-inset-bottom, 0px);
+    --safe-left: env(safe-area-inset-left, 0px);
+    --safe-right: env(safe-area-inset-right, 0px);
+
+    --bg-body: #f1f5f9;
+    --bg-surface: #ffffff;
+    --bg-subtle: #f8fafc;
+    --bg-accent-soft: #eff6ff;
+    --bg-teal-soft: #f0fdfa;
+    --bg-rose-soft: #fff1f2;
+    --bg-amber-soft: #fffbeb;
+
+    --text-main: #0f172a;
+    --text-muted: #475569;
+    --text-light: #64748b;
+
+    --primary: #0f4c81;
+    --primary-dark: #093358;
+    --teal: #0d9488;
+    --teal-dark: #0f766e;
+    --rose: #be123c;
+    --rose-dark: #9f1239;
+    --amber: #b45309;
+
+    --border: #e2e8f0;
+    --border-strong: #cbd5e1;
+    --radius-sm: 8px;
+    --radius-md: 12px;
+    --radius-lg: 16px;
+    --shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.05);
+    --shadow-md: 0 4px 14px rgba(15, 23, 42, 0.07);
+  }
+
+  * {
+    box-sizing: border-box;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  html {
+    background-color: var(--bg-surface);
+    scroll-behavior: smooth;
+  }
+
+  body {
+    margin: 0;
+    padding: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    background-color: var(--bg-body);
+    color: var(--text-main);
+    line-height: 1.5;
+    padding-left: var(--safe-left);
+    padding-right: var(--safe-right);
+    padding-bottom: calc(32px + var(--safe-bottom));
+  }
+
+  /* Fixierter Schutzbereich oberhalb der Kopfzeile (Notch / Dynamic Island) */
+  .notch-guard {
+    position: sticky;
+    top: 0;
+    z-index: 1001;
+    height: var(--safe-top);
+    background-color: var(--bg-surface);
+    width: 100%;
+  }
+
+  /* Kopfzeile bleibt beim Scrollen sauber unterhalb der Notch/Safe-Area sichtbar */
+  .app-header {
+    position: sticky;
+    top: var(--safe-top);
+    z-index: 1000;
+    background-color: rgba(255, 255, 255, 0.96);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    border-bottom: 1px solid var(--border);
+    box-shadow: var(--shadow-sm);
+  }
+
+  .header-inner {
+    max-width: 1200px;
+    margin: 0 auto;
+    padding: 10px 16px 12px;
+  }
+
+  .header-top-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+    margin-bottom: 10px;
+  }
+
+  .brand-title {
+    margin: 0;
+    font-size: 1.35rem;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    color: var(--primary-dark);
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .brand-badge {
+    font-size: 0.72rem;
+    font-weight: 600;
+    background: var(--bg-accent-soft);
+    color: var(--primary);
+    border: 1px solid #bfdbfe;
+    padding: 2px 8px;
+    border-radius: 999px;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+  }
+
+  .domain-switch {
+    display: inline-flex;
+    gap: 8px;
+    background: var(--bg-subtle);
+    padding: 4px;
+    border-radius: var(--radius-md);
+    border: 1px solid var(--border);
+  }
+
+  .domain-btn {
+    border: none;
+    background: transparent;
+    color: var(--text-muted);
+    font-size: 0.9rem;
+    font-weight: 600;
+    padding: 7px 14px;
+    border-radius: var(--radius-sm);
+    cursor: pointer;
+    transition: all 0.18s ease;
+    white-space: nowrap;
+  }
+
+  .domain-btn:hover {
+    color: var(--text-main);
+    background: rgba(15, 76, 129, 0.06);
+  }
+
+  .domain-btn.active {
+    background: var(--primary);
+    color: #ffffff;
+    box-shadow: var(--shadow-sm);
+  }
+
+  .domain-btn.active[data-domain="intensiv"] {
+    background: var(--teal-dark);
+  }
+
+  /* Horizontale Tab-Leiste */
+  .tabs-nav {
+    display: flex;
+    gap: 6px;
+    overflow-x: auto;
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+    padding-bottom: 2px;
+  }
+
+  .tabs-nav::-webkit-scrollbar {
+    display: none;
+  }
+
+  .tab-btn {
+    border: 1px solid var(--border);
+    background: var(--bg-surface);
+    color: var(--text-muted);
+    font-size: 0.84rem;
+    font-weight: 600;
+    padding: 6px 12px;
+    border-radius: 999px;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: all 0.16s ease;
+  }
+
+  .tab-btn:hover {
+    border-color: var(--border-strong);
+    color: var(--text-main);
+  }
+
+  .tab-btn.active {
+    background: var(--primary-dark);
+    border-color: var(--primary-dark);
+    color: #ffffff;
+  }
+
+  .tab-btn.active.pph-tab {
+    background: var(--rose-dark);
+    border-color: var(--rose-dark);
+  }
+
+  /* Hauptbereich */
+  .main-container {
+    max-width: 1200px;
+    margin: 18px auto 0;
+    padding: 0 16px;
+  }
+
+  /* Download-Kachel oben im Inhalt (außerhalb der fixierten Kopfzeile) */
+  .download-tile {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    background: linear-gradient(135deg, #ffffff 0%, #f0f9ff 100%);
+    border: 1px solid #bae6fd;
+    border-radius: var(--radius-lg);
+    padding: 14px 18px;
+    margin-bottom: 18px;
+    box-shadow: var(--shadow-sm);
+    flex-wrap: wrap;
+  }
+
+  .download-tile-info {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    flex: 1 1 260px;
+  }
+
+  .download-icon {
+    width: 42px;
+    height: 42px;
+    border-radius: var(--radius-md);
+    background: var(--primary);
+    color: #ffffff;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 700;
+    font-size: 1.1rem;
+    flex-shrink: 0;
+  }
+
+  .download-title {
+    font-weight: 700;
+    font-size: 0.98rem;
+    color: var(--text-main);
+    margin: 0 0 2px;
+  }
+
+  .download-desc {
+    font-size: 0.82rem;
+    color: var(--text-muted);
+    margin: 0;
+  }
+
+  .download-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    background: var(--primary);
+    color: #ffffff;
+    border: none;
+    border-radius: var(--radius-md);
+    padding: 10px 16px;
+    font-size: 0.88rem;
+    font-weight: 600;
+    cursor: pointer;
+    text-decoration: none;
+    transition: background 0.16s ease, transform 0.1s ease;
+    box-shadow: var(--shadow-sm);
+  }
+
+  .download-btn:hover {
+    background: var(--primary-dark);
+  }
+
+  .download-btn:active {
+    transform: scale(0.98);
+  }
+
+  /* Patienten-Basisdatenleiste */
+  .patient-bar {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+    gap: 12px;
+    background: var(--bg-surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    padding: 14px 16px;
+    margin-bottom: 18px;
+    box-shadow: var(--shadow-sm);
+  }
+
+  .field-group {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+
+  .field-group label {
+    font-size: 0.78rem;
+    font-weight: 600;
+    color: var(--text-muted);
+  }
+
+  .field-group input,
+  .field-group select {
+    width: 100%;
+    padding: 8px 10px;
+    font-size: 0.92rem;
+    border: 1px solid var(--border-strong);
+    border-radius: var(--radius-sm);
+    background: var(--bg-subtle);
+    color: var(--text-main);
+  }
+
+  .field-group input:focus,
+  .field-group select:focus {
+    outline: 2px solid var(--primary);
+    outline-offset: 1px;
+    background: #ffffff;
+  }
+
+  /* Tab-Panels */
+  .tab-panel {
+    display: none;
+  }
+
+  .tab-panel.active {
+    display: block;
+  }
+
+  .grid-2 {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+    gap: 16px;
+    margin-bottom: 16px;
+  }
+
+  .card {
+    background: var(--bg-surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    padding: 18px;
+    box-shadow: var(--shadow-sm);
+    margin-bottom: 16px;
+  }
+
+  .card h2 {
+    margin: 0 0 6px;
+    font-size: 1.08rem;
+    color: var(--primary-dark);
+  }
+
+  .card h3 {
+    margin: 14px 0 6px;
+    font-size: 0.95rem;
+    color: var(--text-main);
+  }
+
+  .card-subtitle {
+    margin: 0 0 14px;
+    font-size: 0.84rem;
+    color: var(--text-muted);
+  }
+
+  .result-box {
+    background: var(--bg-accent-soft);
+    border: 1px solid #bfdbfe;
+    border-radius: var(--radius-md);
+    padding: 12px 14px;
+    margin-top: 12px;
+  }
+
+  .result-box.teal {
+    background: var(--bg-teal-soft);
+    border-color: #99f6e4;
+  }
+
+  .result-box.rose {
+    background: var(--bg-rose-soft);
+    border-color: #fecdd3;
+  }
+
+  .result-value {
+    font-size: 1.15rem;
+    font-weight: 700;
+    color: var(--primary-dark);
+  }
+
+  .result-box.teal .result-value {
+    color: var(--teal-dark);
+  }
+
+  .result-box.rose .result-value {
+    color: var(--rose-dark);
+  }
+
+  .result-meta {
+    font-size: 0.82rem;
+    color: var(--text-muted);
+    margin-top: 4px;
+  }
+
+  /* Tabellen */
+  .table-wrap {
+    overflow-x: auto;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+    margin-top: 10px;
+  }
+
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.86rem;
+    background: #ffffff;
+  }
+
+  th, td {
+    padding: 9px 11px;
+    text-align: left;
+    border-bottom: 1px solid var(--border);
+    vertical-align: top;
+  }
+
+  th {
+    background: var(--bg-subtle);
+    font-weight: 700;
+    color: var(--text-main);
+    white-space: nowrap;
+  }
+
+  tr:last-child td {
+    border-bottom: none;
+  }
+
+  .highlight-row {
+    background: #f0fdf4;
+    font-weight: 600;
+  }
+
+  .pill {
+    display: inline-block;
+    padding: 2px 8px;
+    border-radius: 999px;
+    font-size: 0.74rem;
+    font-weight: 600;
+  }
+
+  .pill-blue {
+    background: #dbeafe;
+    color: #1e40af;
+  }
+
+  .pill-teal {
+    background: #ccfbf1;
+    color: #0f766e;
+  }
+
+  .pill-rose {
+    background: #ffe4e6;
+    color: #9f1239;
+  }
+
+  .pill-amber {
+    background: #fef3c7;
+    color: #92400e;
+  }
+
+  .callout {
+    border-left: 4px solid var(--primary);
+    background: var(--bg-subtle);
+    padding: 10px 14px;
+    border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
+    font-size: 0.84rem;
+    color: var(--text-muted);
+    margin-top: 10px;
+  }
+
+  .callout.rose {
+    border-left-color: var(--rose);
+    background: var(--bg-rose-soft);
+  }
+
+  .callout.amber {
+    border-left-color: var(--amber);
+    background: var(--bg-amber-soft);
+  }
+
+  .source-list {
+    margin: 8px 0 0;
+    padding-left: 18px;
+    font-size: 0.82rem;
+    color: var(--text-muted);
+  }
+
+  .source-list li {
+    margin-bottom: 5px;
+  }
+
+  a {
+    color: var(--primary);
+    word-break: break-word;
+  }
+
+  .filter-row {
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+    margin-bottom: 10px;
+    align-items: center;
+  }
+
+  .filter-row input,
+  .filter-row select {
+    padding: 7px 10px;
+    border: 1px solid var(--border-strong);
+    border-radius: var(--radius-sm);
+    font-size: 0.86rem;
+    background: var(--bg-subtle);
+  }
+</style>
+</head>
+<body>
+
+<!-- Schutzbereich für iPhone Notch / Dynamic Island oberhalb der Kopfzeile -->
+<div class="notch-guard" aria-hidden="true"></div>
+
+<!-- Fixierte Kopfzeile mit Titel und Bereichs-Buttons + Tabs -->
+<header class="app-header" id="appHeader">
+  <div class="header-inner">
+    <div class="header-top-row">
+      <h1 class="brand-title">
+        Klinische Rechner
+        <span class="brand-badge" id="activeDomainBadge">Anästhesie</span>
+      </h1>
+
+      <div class="domain-switch" role="group" aria-label="Fachbereich wählen">
+        <button type="button" class="domain-btn active" data-domain="anaesthesie" onclick="setDomain('anaesthesie')">
+          Anästhesie
+        </button>
+        <button type="button" class="domain-btn" data-domain="intensiv" onclick="setDomain('intensiv')">
+          Intensivmedizin
+        </button>
+      </div>
+    </div>
+
+    <nav class="tabs-nav" aria-label="Rechner und Manuale">
+      <button type="button" class="tab-btn active" data-tab="blut-volumen" onclick="switchTab('blut-volumen')">
+        Blutverlust &amp; Volumen
+      </button>
+      <button type="button" class="tab-btn" data-tab="anaesthesie-gewicht" onclick="switchTab('anaesthesie-gewicht')">
+        Anästhesie-Dosierung
+      </button>
+      <button type="button" class="tab-btn" data-tab="perfusoren" onclick="switchTab('perfusoren')">
+        Perfusoren
+      </button>
+      <button type="button" class="tab-btn" data-tab="kinder" onclick="switchTab('kinder')">
+        Kinder
+      </button>
+      <button type="button" class="tab-btn" data-tab="antibiotika" onclick="switchTab('antibiotika')">
+        Antibiotika-Manual
+      </button>
+      <button type="button" class="tab-btn pph-tab" data-tab="pph" onclick="switchTab('pph')">
+        Peripartale Hämorrhagie
+      </button>
+    </nav>
+  </div>
+</header>
+
+<main class="main-container">
+
+  <!-- Download-Kachel für diese HTML-Datei -->
+  <section class="download-tile" aria-label="HTML-Datei herunterladen">
+    <div class="download-tile-info">
+      <div class="download-icon" aria-hidden="true">↓</div>
+      <div>
+        <p class="download-title">Download-Kachel: klinische-rechner.html</p>
+        <p class="download-desc">
+          Speichert die vollständige Web-App inkl. Notch-Schutz, Remifentanil 2000 µg / 50 ml, Rifampicin &amp; Nitrofurantoin sowie PPH-Tab lokal ab.
+        </p>
+      </div>
+    </div>
+    <button type="button" class="download-btn" onclick="downloadHtmlFile()">
+      <span>HTML herunterladen</span>
+    </button>
+  </section>
+
+  <!-- Gemeinsame Patienten-Basisdaten -->
+  <section class="patient-bar" aria-label="Patientendaten">
+    <div class="field-group">
+      <label for="patWeight">Körpergewicht (kg)</label>
+      <input type="number" id="patWeight" value="75" min="1" max="300" step="0.5" oninput="recalculateAll()">
+    </div>
+    <div class="field-group">
+      <label for="patHeight">Größe (cm)</label>
+      <input type="number" id="patHeight" value="175" min="40" max="230" step="1" oninput="recalculateAll()">
+    </div>
+    <div class="field-group">
+      <label for="patSex">Geschlecht</label>
+      <select id="patSex" onchange="recalculateAll()">
+        <option value="m">Männlich</option>
+        <option value="w">Weiblich</option>
+      </select>
+    </div>
+    <div class="field-group">
+      <label for="patAgeGroup">Altersgruppe / Typ</label>
+      <select id="patAgeGroup" onchange="recalculateAll()">
+        <option value="adult">Erwachsene</option>
+        <option value="child">Kind (DIVI-Notfallkarte)</option>
+      </select>
+    </div>
+  </section>
+
+  <!-- TAB 1: Blutverlust & Volumen -->
+  <section id="tab-blut-volumen" class="tab-panel active">
+    <div class="grid-2">
+      <div class="card">
+        <h2>Blutverlust &amp; Stufenkonzept Volumenersatz</h2>
+        <p class="card-subtitle">
+          Basierend auf Rehm et al., <em>Anaesthesist</em> 66, 153–167 (2017) – Stufenkonzept der perioperativen Flüssigkeits- und Volumentherapie.
+        </p>
+
+        <div class="field-group" style="margin-bottom:10px;">
+          <label for="eblInput">Geschätzter Blutverlust (ml)</label>
+          <input type="number" id="eblInput" value="600" min="0" max="10000" step="50" oninput="recalculateAll()">
+        </div>
+
+        <div class="field-group" style="margin-bottom:10px;">
+          <label for="hbCurrent">Aktuelles Hämoglobin (g/dl)</label>
+          <input type="number" id="hbCurrent" value="10.5" min="3" max="22" step="0.1" oninput="recalculateAll()">
+        </div>
+
+        <div class="result-box" id="volumenResult">
+          <div class="result-value" id="ebvOutput">Geschätztes Blutvolumen (EBV): ~5.250 ml</div>
+          <div class="result-meta" id="stufenOutput">
+            Stufe 1 (Kristalloide): Ausgleich von Flüssigkeitsdefiziten / leichten Verlusten · Stufe 2 (isoonkotische Kolloide 1:1 bei darüber hinausgehenden Blutverlusten unter Beachtung der Kontraindikationen) · Stufe 3 (EK / Gerinnungsfaktoren indikationsbezogen).
+          </div>
+        </div>
+
+        <div class="callout">
+          <strong>Hinweise nach Rehm et al. (2017):</strong> Sowohl Hypovolämie als auch Hypervolämie verschlechtern das Outcome. Künstliche Kolloide (z. B. HES) sind bei Kontraindikationen (Sepsis, Verbrennungen, kritische Erkrankung/ICU, Niereninsuffizienz/NRS, intrakranielle Blutung, schwere Gerinnungsstörung) strikt zu vermeiden.
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>Stufenkonzept im Überblick</h2>
+        <p class="card-subtitle">Orientierung für perioperative Volumentherapie (Rehm et al., 2017)</p>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Stufe</th>
+                <th>Präparat / Strategie</th>
+                <th>Klinische Einordnung</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><span class="pill pill-blue">Stufe 1</span></td>
+                <td>Balancierte Kristalloide</td>
+                <td>Basisbedarf, Erhaltungs- und Defizitausgleich, leichte Blutverluste (kontextsensitiv).</td>
+              </tr>
+              <tr>
+                <td><span class="pill pill-teal">Stufe 2</span></td>
+                <td>Iso-onkotische Kolloide (1:1)</td>
+                <td>Darüber hinausgehende Blutverluste (1:1-Ersatz); strenge Kontraindikationsprüfung beachten.</td>
+              </tr>
+              <tr>
+                <td><span class="pill pill-rose">Stufe 3</span></td>
+                <td>EK &amp; Gerinnungsfaktoren</td>
+                <td>Differenzierte Gabe von Erythrozytenkonzentraten und Gerinnungsfaktoren nach Klinik/Hb/Gerinnung.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- TAB 2: Anästhesie-Dosierung nach Gewicht -->
+  <section id="tab-anaesthesie-gewicht" class="tab-panel">
+    <div class="card">
+      <h2>Anästhesie-Dosierung nach Gewicht</h2>
+      <p class="card-subtitle">
+        Gewichtsadaptierte Berechnung auf Basis des aktuellen Körpergewichts (<span id="lblWeightAnaes">75</span> kg). Quelle: DOI <code>10.1016/j.accpm.2026.102002</code>.
+      </p>
+
+      <div class="filter-row">
+        <label for="doseScalarMode" style="font-size:0.84rem;font-weight:600;">Bezugsgewicht / Skalar-Hinweise:</label>
+        <select id="doseScalarMode" onchange="recalculateAll()">
+          <option value="tbw">Gesamtkörpergewicht (TBW) als Basiswert</option>
+          <option value="lbw_note">Hinweis bei Adipositas: Lipophile vs. hydrophile / LBW-orientierte Substanzen prüfen</option>
+        </select>
+      </div>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Substanz</th>
+              <th>Typische Referenz-Dosisspanne</th>
+              <th>Berechnet für aktuelles Gewicht</th>
+              <th>Klinischer Hinweis</th>
+            </tr>
+          </thead>
+          <tbody id="anaesDoseTableBody"></tbody>
+        </table>
+      </div>
+
+      <div class="callout">
+        <strong>Quellenangabe:</strong> Perioperative und anästhesiologische Medikamentendosierung nach Körpergewicht gemäß DOI: <code>10.1016/j.accpm.2026.102002</code>. Stets lokale Fachinformation und hämodynamische Titration berücksichtigen.
+      </div>
+    </div>
+  </section>
+
+  <!-- TAB 3: Perfusoren -->
+  <section id="tab-perfusoren" class="tab-panel">
+    <div class="card">
+      <h2>Perfusoren &amp; Spritzenpumpen</h2>
+      <p class="card-subtitle">
+        Standardkonzentrationen und Laufratenberechnung für <span id="lblWeightPerf">75</span> kg. <strong>Remifentanil ist auf Standard 2.000 µg / 50 ml (40 µg/ml) umgestellt.</strong>
+      </p>
+
+      <div class="grid-2">
+        <div class="field-group">
+          <label for="remiRateMcgKgMin">Remifentanil Zieldosis (µg/kg/min)</label>
+          <input type="number" id="remiRateMcgKgMin" value="0.15" min="0.01" max="2.0" step="0.01" oninput="recalculateAll()">
+        </div>
+        <div class="field-group">
+          <label for="norepiRateMcgKgMin">Noradrenalin Zieldosis (µg/kg/min)</label>
+          <input type="number" id="norepiRateMcgKgMin" value="0.10" min="0.00" max="3.0" step="0.01" oninput="recalculateAll()">
+        </div>
+      </div>
+
+      <div class="result-box" id="remiPerfBox">
+        <div class="result-value" id="remiPerfOutput">Remifentanil (2.000 µg / 50 ml = 40 µg/ml): – ml/h</div>
+        <div class="result-meta" id="remiPerfMeta">Entspricht – µg/min bzw. – mg/h.</div>
+      </div>
+
+      <div class="result-box teal" id="norepiPerfBox">
+        <div class="result-value" id="norepiPerfOutput">Noradrenalin (Standard 5.000 µg / 50 ml = 100 µg/ml): – ml/h</div>
+        <div class="result-meta" id="norepiPerfMeta">Entspricht – µg/min bzw. – mg/h.</div>
+      </div>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Perfusor</th>
+              <th>Standard-Ansatz</th>
+              <th>Konzentration</th>
+              <th>Formel Laufrate (ml/h)</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr class="highlight-row">
+              <td><strong>Remifentanil</strong> <span class="pill pill-blue">Standard 2000 µg / 50 ml</span></td>
+              <td>2.000 µg / 50 ml</td>
+              <td>40 µg/ml</td>
+              <td><code>(Dosis [µg/kg/min] × KG × 60) / 40</code></td>
+            </tr>
+            <tr>
+              <td><strong>Noradrenalin</strong></td>
+              <td>5.000 µg / 50 ml</td>
+              <td>100 µg/ml</td>
+              <td><code>(Dosis [µg/kg/min] × KG × 60) / 100</code></td>
+            </tr>
+            <tr>
+              <td><strong>Propofol (Perfusor)</strong></td>
+              <td>1.000 mg / 50 ml (2 %)</td>
+              <td>20.000 µg/ml (20 mg/ml)</td>
+              <td><code>(Dosis [mg/kg/h] × KG) / 20</code></td>
+            </tr>
+            <tr>
+              <td><strong>Urapidil</strong></td>
+              <td>250 mg / 50 ml</td>
+              <td>5.000 µg/ml (5 mg/ml)</td>
+              <td><code>Dosis [mg/h] / 5</code></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- TAB 4: Kinder -->
+  <section id="tab-kinder" class="tab-panel">
+    <div class="card">
+      <h2>Kinder – Notfall &amp; Perfusoren (DIVI-Kindernotfallkarte)</h2>
+      <p class="card-subtitle">
+        Orientierung nach DIVI-Kindernotfallkarte (Version 08/2023). <strong>Remifentanil ist auf Standard 2.000 µg / 50 ml (40 µg/ml) umgestellt.</strong>
+      </p>
+
+      <div class="grid-2">
+        <div class="field-group">
+          <label for="childWeight">Kindergewicht (kg)</label>
+          <input type="number" id="childWeight" value="15" min="2" max="80" step="0.5" oninput="recalculateAll()">
+        </div>
+        <div class="field-group">
+          <label for="childRemiDose">Remifentanil Laufrate (µg/kg/min)</label>
+          <input type="number" id="childRemiDose" value="0.10" min="0.01" max="1.5" step="0.01" oninput="recalculateAll()">
+        </div>
+      </div>
+
+      <div class="result-box teal" id="childRemiBox">
+        <div class="result-value" id="childRemiOutput">Remifentanil (2.000 µg / 50 ml = 40 µg/ml): – ml/h</div>
+        <div class="result-meta" id="childRemiMeta">Für – kg Kindergewicht bei – µg/kg/min.</div>
+      </div>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Medikament / Maßnahme</th>
+              <th>Standard / Dosis</th>
+              <th>Berechnet für aktuelles Kindergewicht</th>
+              <th>Hinweise (DIVI-Kindernotfallkarte)</th>
+            </tr>
+          </thead>
+          <tbody id="childTableBody"></tbody>
+        </table>
+      </div>
+
+      <div class="callout">
+        <strong>Quelle:</strong> DIVI-Kindernotfallkarte (08/2023): <a href="https://www.divi.de/component/edocman/2023-08-divi-kindernotfallkarte/download?Itemid=0" target="_blank" rel="noopener noreferrer">https://www.divi.de/component/edocman/2023-08-divi-kindernotfallkarte/download?Itemid=0</a>
+      </div>
+    </div>
+  </section>
+
+  <!-- TAB 5: Antibiotika-Manual -->
+  <section id="tab-antibiotika" class="tab-panel">
+    <div class="card">
+      <h2>Antibiotika-Manual</h2>
+      <p class="card-subtitle">
+        Übersicht antiinfektiver Substanzen inklusive <strong>Rifampicin</strong> und <strong>Nitrofurantoin</strong> (mit Nieren-/Klinikhinweisen).
+      </p>
+
+      <div class="filter-row">
+        <input type="text" id="abxSearch" placeholder="Wirkstoff oder Indikation suchen..." oninput="renderAntibiotics()">
+        <select id="abxClassFilter" onchange="renderAntibiotics()">
+          <option value="all">Alle Gruppen</option>
+          <option value="Rifamycine">Rifamycine</option>
+          <option value="Nitrofurane">Nitrofurane</option>
+          <option value="Beta-Laktame">Beta-Laktame</option>
+          <option value="Glykopeptide">Glykopeptide</option>
+        </select>
+      </div>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Wirkstoff</th>
+              <th>Gruppe</th>
+              <th>Standard-Dosierung (Erwachsene)</th>
+              <th>Klinische Besonderheiten / Nierenfunktion</th>
+            </tr>
+          </thead>
+          <tbody id="abxTableBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- TAB 6: Peripartale Hämorrhagie -->
+  <section id="tab-pph" class="tab-panel">
+    <div class="card">
+      <h2>Peripartale Hämorrhagie (PPH)</h2>
+      <p class="card-subtitle">
+        Strukturiertes Diagnose- und Therapie-Management der peripartalen Hämorrhagie nach ÖGARI-Empfehlung (<code>agpg-pph-management.pdf</code>).
+      </p>
+
+      <div class="grid-2">
+        <div class="field-group">
+          <label for="pphBloodLoss">Geschätzter Blutverlust (ml)</label>
+          <input type="number" id="pphBloodLoss" value="1000" min="0" max="10000" step="100" oninput="recalculateAll()">
+        </div>
+        <div class="field-group">
+          <label for="pphWeight">Mütterliches Gewicht (kg)</label>
+          <input type="number" id="pphWeight" value="75" min="40" max="200" step="1" oninput="recalculateAll()">
+        </div>
+      </div>
+
+      <div class="result-box rose" id="pphStatusBox">
+        <div class="result-value" id="pphStageTitle">PPH-Einschätzung bei 1.000 ml Blutverlust</div>
+        <div class="result-meta" id="pphStageDesc">
+          Tranexamsäure frühzeitig (1 g i.v. über 10 min, ggf. Wiederholung), Uterotonika-Algorithmus (4 Ts: Tonus, Trauma, Tissue, Thrombin), Gerinnungs- und Wärmemanagement, Punkt-of-Care-/Laborkontrolle (Fibrinogen) und rechtzeitige Eskalation.
+        </div>
+      </div>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Maßnahmenbereich</th>
+              <th>Kernpunkte im Algorithmus</th>
+              <th>Dosierung / Zielwert</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><span class="pill pill-rose">4 Ts &amp; Ursachen</span></td>
+              <td>Tonus (Uterusatonie), Trauma (Geburtsverletzungen/Ruptur), Tissue (Plazentareste), Thrombin (Koagulopathie)</td>
+              <td>Sofortige klinische Abklärung &amp; kausale Intervention (Uterotonika, Kompression, operative Revision)</td>
+            </tr>
+            <tr>
+              <td><span class="pill pill-amber">Antifibrinolyse</span></td>
+              <td>Frühzeitige Gabe von Tranexamsäure bei peripartaler Blutung</td>
+              <td>1 g i.v. (über ca. 10 min), ggf. 1 g i.v. wiederholen bei anhaltender Blutung</td>
+            </tr>
+            <tr>
+              <td><span class="pill pill-blue">Volumen &amp; Wärme</span></td>
+              <td>Normothermie, Kalzium und balancierte Volumentherapie zur Vermeidung von Dilutionskoagulopathie</td>
+              <td>Ziel-Kerntemperatur &ge; 36,0 °C, ionisiertes Ca²⁺ normwertig halten</td>
+            </tr>
+            <tr>
+              <td><span class="pill pill-teal">Gerinnung &amp; EK</span></td>
+              <td>Fibrinogen-Substitution sowie EK / PPSB / FFP nach Blutungsschwere und Gerinnungsstatus</td>
+              <td>Fibrinogen-Zielwert typischerweise &ge; 2,0 g/l bei aktiver Blutung</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="callout rose">
+        <strong>Quelle:</strong> ÖGARI Arbeitsgruppe Peripartale Gerinnung / Geburtshilfliche Anästhesie: <a href="https://www.oegari.at/web_files/cms_daten/agpg-pph-management.pdf" target="_blank" rel="noopener noreferrer">https://www.oegari.at/web_files/cms_daten/agpg-pph-management.pdf</a>
+      </div>
+    </div>
+  </section>
+
+  <!-- Quellenverzeichnis -->
+  <section class="card">
+    <h2>Hinterlegte Quellen</h2>
+    <ul class="source-list">
+      <li><strong>Blutverlust und Volumen:</strong> Rehm, M., Hulde, N., Kammerer, T. et al. <em>Stand der Wissenschaft in der Flüssigkeits- und Volumentherapie.</em> Anaesthesist 66, 153–167 (2017). <a href="https://doi.org/10.1007/s00101-017-0272-x" target="_blank" rel="noopener noreferrer">https://doi.org/10.1007/s00101-017-0272-x</a></li>
+      <li><strong>Anästhesie-Dosierung nach Gewicht:</strong> DOI <a href="https://doi.org/10.1016/j.accpm.2026.102002" target="_blank" rel="noopener noreferrer">10.1016/j.accpm.2026.102002</a></li>
+      <li><strong>Kinder:</strong> DIVI-Kindernotfallkarte (08/2023): <a href="https://www.divi.de/component/edocman/2023-08-divi-kindernotfallkarte/download?Itemid=0" target="_blank" rel="noopener noreferrer">https://www.divi.de/component/edocman/2023-08-divi-kindernotfallkarte/download?Itemid=0</a></li>
+      <li><strong>Peripartale Hämorrhagie:</strong> ÖGARI PPH-Management: <a href="https://www.oegari.at/web_files/cms_daten/agpg-pph-management.pdf" target="_blank" rel="noopener noreferrer">https://www.oegari.at/web_files/cms_daten/agpg-pph-management.pdf</a></li>
+    </ul>
+  </section>
+
+</main>
+
+<script>
+  const antibioticsData = [
+    {
+      name: "Rifampicin",
+      group: "Rifamycine",
+      dose: "600 mg 1×/d oder 2×300–450 mg/d p.o./i.v. (indikationsabhängig, z. B. Biofilm/Staphylokokken-Kombination)",
+      note: "Starker CYP3A4-/P-gp-Induktor (zahlreiche Interaktionen!), Rotfärbung von Körperflüssigkeiten, Hepatotoxizität überwachen; meist keine Dosisreduktion allein wegen Niereninsuffizienz nötig."
+    },
+    {
+      name: "Nitrofurantoin",
+      group: "Nitrofurane",
+      dose: "2×100 mg/d oder 3–4×50–100 mg/d p.o. (untere Harnwegsinfektionen; max. 5–7 Tage)",
+      note: "Nur für unkomplizierte Zystitis geeignet (keine Gewebespiegel bei Pyelonephritis/Urosepsis). Kontraindiziert bei eingeschränkter Nierenfunktion (z. B. CrCl < 45–60 ml/min je nach Fachinformation wegen mangelnder Anreicherung im Urin und Toxizitätsrisiko)."
+    },
+    {
+      name: "Piperacillin / Tazobactam",
+      group: "Beta-Laktame",
+      dose: "3×4,5 g oder 4×4,5 g / 24 h i.v. (ggf. prolongierte Infusion)",
+      note: "Bei Niereninsuffizienz (CrCl < 40 ml/min bzw. Nierenersatztherapie) Dosisintervall/Dosis anpassen."
+    },
+    {
+      name: "Meropenem",
+      group: "Beta-Laktame",
+      dose: "3×1 g (bis 3×2 g bei schweren Infektionen / ZNS) i.v.",
+      note: "Anpassung bei reduzierter Nierenfunktion und Nierenersatztherapie beachten."
+    },
+    {
+      name: "Vancomycin",
+      group: "Glykopeptide",
+      dose: "Loading Dose 25–30 mg/kg, Erhaltung TDM-gesteuert (Spiegel/AUC)",
+      note: "Therapeutisches Drug Monitoring (TDM) und Nierenfunktionskontrolle obligat."
+    }
+  ];
+
+  function setDomain(domain) {
+    document.querySelectorAll(".domain-btn").forEach(btn => {
+      btn.classList.toggle("active", btn.dataset.domain === domain);
+    });
+    const badge = document.getElementById("activeDomainBadge");
+    if (domain === "intensiv") {
+      badge.textContent = "Intensivmedizin";
+      badge.style.background = "#ccfbf1";
+      badge.style.color = "#0f766e";
+      badge.style.borderColor = "#99f6e4";
+    } else {
+      badge.textContent = "Anästhesie";
+      badge.style.background = "#eff6ff";
+      badge.style.color = "#0f4c81";
+      badge.style.borderColor = "#bfdbfe";
+    }
+    recalculateAll();
+  }
+
+  function switchTab(tabId) {
+    document.querySelectorAll(".tab-btn").forEach(btn => {
+      btn.classList.toggle("active", btn.dataset.tab === tabId);
+    });
+    document.querySelectorAll(".tab-panel").forEach(panel => {
+      panel.classList.toggle("active", panel.id === "tab-" + tabId);
+    });
+    const header = document.getElementById("appHeader");
+    const guard = document.querySelector(".notch-guard");
+    const offset = (header ? header.offsetHeight : 90) + (guard ? guard.offsetHeight : 0) + 12;
+    const topPos = document.querySelector(".main-container").getBoundingClientRect().top + window.scrollY - offset;
+    if (window.scrollY > topPos) {
+      window.scrollTo({ top: Math.max(0, topPos), behavior: "smooth" });
+    }
+  }
+
+  function fmt(num, digits = 1) {
+    if (Number.isNaN(num) || !Number.isFinite(num)) return "–";
+    return num.toLocaleString("de-DE", {
+      minimumFractionDigits: digits,
+      maximumFractionDigits: digits
+    });
+  }
+
+  function recalculateAll() {
+    const kg = Math.max(1, parseFloat(document.getElementById("patWeight").value) || 75);
+    const sex = document.getElementById("patSex").value;
+    const ebl = Math.max(0, parseFloat(document.getElementById("eblInput").value) || 0);
+    const hb = parseFloat(document.getElementById("hbCurrent").value) || 10.5;
+
+    document.getElementById("lblWeightAnaes").textContent = fmt(kg, 1).replace(",0", "");
+    document.getElementById("lblWeightPerf").textContent = fmt(kg, 1).replace(",0", "");
+
+    // Geschätztes Blutvolumen (EBV)
+    const factor = sex === "m" ? 75 : 65;
+    const ebv = kg * factor;
+    const eblPct = (ebl / ebv) * 100;
+    document.getElementById("ebvOutput").textContent =
+      `EBV: ~${fmt(ebv, 0)} ml · Blutverlust: ${fmt(ebl, 0)} ml (${fmt(eblPct, 1)} % EBV) · Hb: ${fmt(hb, 1)} g/dl`;
+
+    // Anästhesie-Dosierung nach Gewicht
+    const drugs = [
+      { name: "Propofol (Einleitung)", unit: "mg", minD: 1.5, maxD: 2.5, note: "Langsam titrieren, Kreislauf beachten" },
+      { name: "Fentanyl (Einleitung)", unit: "µg", minD: 1.0, maxD: 3.0, note: "Opioid-Analgesie / Sympathikusdämpfung" },
+      { name: "Rocuronium (Standard-Intubation)", unit: "mg", minD: 0.6, maxD: 0.9, note: "RSI ggf. 1,0–1,2 mg/kg; TOF/Sugammadex beachten" },
+      { name: "Esketamin (Analgesie / Einleitung)", unit: "mg", minD: 0.25, maxD: 1.0, note: "Sympathomimetische Wirkung beachten" },
+      { name: "Metamizol (i.v.)", unit: "mg", minD: 15.0, maxD: 20.0, note: "Kurzinfusion; max. Einzeldosis 1.000 mg meist üblich" }
+    ];
+
+    const anaesBody = document.getElementById("anaesDoseTableBody");
+    anaesBody.innerHTML = drugs.map(d => {
+      const low = d.minD * kg;
+      const high = d.maxD * kg;
+      return `
+        <tr>
+          <td><strong>${d.name}</strong></td>
+          <td>${fmt(d.minD, 2).replace(/,00$/, "")}–${fmt(d.maxD, 2).replace(/,00$/, "")} ${d.unit}/kg</td>
+          <td><strong>${fmt(low, 1)} – ${fmt(high, 1)} ${d.unit}</strong></td>
+          <td>${d.note}</td>
+        </tr>
+      `;
+    }).join("");
+
+    // Perfusoren: Remifentanil Standard 2000 µg / 50 ml = 40 µg/ml
+    const remiDose = Math.max(0, parseFloat(document.getElementById("remiRateMcgKgMin").value) || 0);
+    const remiMcgMin = remiDose * kg;
+    const remiMlH = (remiMcgMin * 60) / 40;
+    document.getElementById("remiPerfOutput").textContent =
+      `Remifentanil (2.000 µg / 50 ml = 40 µg/ml): ${fmt(remiMlH, 2)} ml/h`;
+    document.getElementById("remiPerfMeta").textContent =
+      `Entspricht ${fmt(remiMcgMin, 1)} µg/min bzw. ${fmt((remiMcgMin * 60) / 1000, 2)} mg/h bei ${fmt(kg, 1)} kg.`;
+
+    const norepiDose = Math.max(0, parseFloat(document.getElementById("norepiRateMcgKgMin").value) || 0);
+    const norepiMcgMin = norepiDose * kg;
+    const norepiMlH = (norepiMcgMin * 60) / 100;
+    document.getElementById("norepiPerfOutput").textContent =
+      `Noradrenalin (5.000 µg / 50 ml = 100 µg/ml): ${fmt(norepiMlH, 2)} ml/h`;
+    document.getElementById("norepiPerfMeta").textContent =
+      `Entspricht ${fmt(norepiMcgMin, 1)} µg/min bzw. ${fmt((norepiMcgMin * 60) / 1000, 2)} mg/h bei ${fmt(kg, 1)} kg.`;
+
+    // Kinder: Remifentanil ebenfalls Standard 2000 µg / 50 ml = 40 µg/ml
+    const cKg = Math.max(1, parseFloat(document.getElementById("childWeight").value) || 15);
+    const cRemiDose = Math.max(0, parseFloat(document.getElementById("childRemiDose").value) || 0);
+    const cRemiMcgMin = cRemiDose * cKg;
+    const cRemiMlH = (cRemiMcgMin * 60) / 40;
+
+    document.getElementById("childRemiOutput").textContent =
+      `Remifentanil Kinder (2.000 µg / 50 ml = 40 µg/ml): ${fmt(cRemiMlH, 2)} ml/h`;
+    document.getElementById("childRemiMeta").textContent =
+      `Für ${fmt(cKg, 1)} kg bei ${fmt(cRemiDose, 2)} µg/kg/min (${fmt(cRemiMcgMin, 1)} µg/min).`;
+
+    const childRows = [
+      {
+        med: "Remifentanil-Perfusor (2.000 µg / 50 ml = 40 µg/ml)",
+        ref: `${fmt(cRemiDose, 2)} µg/kg/min`,
+        calc: `${fmt(cRemiMlH, 2)} ml/h (${fmt(cRemiMcgMin, 1)} µg/min)`,
+        note: "Einheitlicher Standard 2.000 µg / 50 ml (40 µg/ml)"
+      },
+      {
+        med: "Adrenalin i.v./i.o. (Reanimation)",
+        ref: "0,01 mg/kg (10 µg/kg)",
+        calc: `${fmt(cKg * 0.01, 2)} mg (${fmt(cKg * 10, 0)} µg)`,
+        note: "DIVI-Kindernotfallkarte: Konzentrationen & Volumen exakt prüfen"
+      },
+      {
+        med: "Kristalloider Volumenbolus",
+        ref: "10–20 ml/kg",
+        calc: `${fmt(cKg * 10, 0)} – ${fmt(cKg * 20, 0)} ml`,
+        note: "Reevaluation nach jedem Bolus"
+      },
+      {
+        med: "Midazolam (z. B. Krampfdurchbruch / Sedierung)",
+        ref: "0,1–0,2 mg/kg",
+        calc: `${fmt(cKg * 0.1, 2)} – ${fmt(cKg * 0.2, 2)} mg`,
+        note: "Atemdepression / Monitoring beachten"
+      }
+    ];
+
+    document.getElementById("childTableBody").innerHTML = childRows.map(r => `
+      <tr>
+        <td><strong>${r.med}</strong></td>
+        <td>${r.ref}</td>
+        <td><strong>${r.calc}</strong></td>
+        <td>${r.note}</td>
+      </tr>
+    `).join("");
+
+    // Peripartale Hämorrhagie (PPH)
+    const pphLoss = Math.max(0, parseFloat(document.getElementById("pphBloodLoss").value) || 0);
+    const pphKg = Math.max(30, parseFloat(document.getElementById("pphWeight").value) || 75);
+    const pphTitle = document.getElementById("pphStageTitle");
+    const pphDesc = document.getElementById("pphStageDesc");
+
+    if (pphLoss < 500) {
+      pphTitle.textContent = `Blutverlust ${fmt(pphLoss, 0)} ml – Beobachtung & Basis-Check (Mutter: ${fmt(pphKg, 0)} kg)`;
+      pphDesc.textContent = "Blutung dokumentieren, Uterustonus prüfen, Wärme erhalten, Kreislauf und Hb/Gerinnung im Blick behalten.";
+    } else if (pphLoss < 1500) {
+      pphTitle.textContent = `PPH ab ${fmt(pphLoss, 0)} ml – Aktives Algorithmus-Management (Mutter: ${fmt(pphKg, 0)} kg)`;
+      pphDesc.textContent = "Hilfe/Team aktivieren, 4 Ts abarbeiten, Tranexamsäure 1 g i.v., balancierte Flüssigkeit, Normothermie, Kalzium und Gerinnungsdiagnostik (Fibrinogen) frühzeitig einleiten.";
+    } else {
+      pphTitle.textContent = `Massive PPH (${fmt(pphLoss, 0)} ml) – Eskalation & Gerinnungs-/Transfusionstherapie`;
+      pphDesc.textContent = "Interdisziplinäre Eskalation (Geburtshilfe, Anästhesie, Blutbank/OP), rasche Fibrinogen-/Gerinnungssubstitution, EK nach Klinik/Hb sowie ggf. invasive/operative Blutstillung.";
+    }
+  }
+
+  function renderAntibiotics() {
+    const query = (document.getElementById("abxSearch").value || "").toLowerCase().trim();
+    const cls = document.getElementById("abxClassFilter").value;
+
+    const filtered = antibioticsData.filter(item => {
+      const matchesClass = cls === "all" || item.group === cls;
+      const matchesText =
+        !query ||
+        item.name.toLowerCase().includes(query) ||
+        item.group.toLowerCase().includes(query) ||
+        item.dose.toLowerCase().includes(query) ||
+        item.note.toLowerCase().includes(query);
+      return matchesClass && matchesText;
+    });
+
+    document.getElementById("abxTableBody").innerHTML = filtered.map(item => `
+      <tr>
+        <td><strong>${item.name}</strong></td>
+        <td><span class="pill pill-blue">${item.group}</span></td>
+        <td>${item.dose}</td>
+        <td>${item.note}</td>
+      </tr>
+    `).join("");
+  }
+
+  function downloadHtmlFile() {
+    const fullHtml = "<!DOCTYPE html>
+" + document.documentElement.outerHTML;
+    const blob = new Blob([fullHtml], { type: "text/html;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = "klinische-rechner.html";
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
+
+  renderAntibiotics();
+  recalculateAll();
+</script>
+</body>
+</html>
