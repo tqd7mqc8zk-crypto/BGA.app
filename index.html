@@ -460,6 +460,9 @@ input, textarea, select, [contenteditable="true"] {
   box-shadow: 0 -1px 4px rgba(0,0,0,0.06);
 }
 
+    .badge { white-space: nowrap; }
+    .nowrap-tok { white-space: nowrap; }
+    #tab-meds td, #tab-meds th, #tab-meds .note, #tab-meds label { text-wrap: pretty; }
     .bga-abbr-flyover {
       border-bottom: 1px dotted #1E40AF;
       cursor: help;
@@ -5421,9 +5424,25 @@ try { if (typeof weightPinnedKey !== 'undefined') window.weightPinnedKey = weigh
       node.parentNode.replaceChild(frag, node);
     });
   }
+  function glue(root){
+    root.querySelectorAll('.badge').forEach(function(b){
+      var par = b.parentElement;
+      if (!par || par.classList.contains('nowrap-tok') || b.closest('#abw_flyover, #bga_global_flyover')) return;
+      var prev = b.previousSibling, next = b.nextSibling, pre = '', post = '', m;
+      if (prev && prev.nodeType === 3 && (m = /(\S+)$/.exec(prev.nodeValue))) { pre = m[1]; prev.nodeValue = prev.nodeValue.slice(0, prev.nodeValue.length - pre.length); }
+      if (next && next.nodeType === 3 && (m = /^(\S+)/.exec(next.nodeValue))) { post = m[1]; next.nodeValue = next.nodeValue.slice(post.length); }
+      if (!pre && !post) return;
+      var wrap = document.createElement('span');
+      wrap.className = 'nowrap-tok';
+      b.parentNode.insertBefore(wrap, b);
+      if (pre) wrap.appendChild(document.createTextNode(pre));
+      wrap.appendChild(b);
+      if (post) wrap.appendChild(document.createTextNode(post));
+    });
+  }
   function setup(){
     var timer = null;
-    var run = function(){ clearTimeout(timer); timer = setTimeout(function(){ enhance(document.body); }, 30); };
+    var run = function(){ clearTimeout(timer); timer = setTimeout(function(){ enhance(document.body); glue(document.body); }, 30); };
     run();
     new MutationObserver(run).observe(document.body, { childList: true, subtree: true });
   }
