@@ -529,6 +529,13 @@ input, textarea, select, [contenteditable="true"] {
       .sticky-top-bar { position: fixed !important; top: 0; left: 0; right: 0; width: 100%; z-index: 1000; -webkit-transform: translateZ(0); transform: translateZ(0); }
       header { padding-top: calc(8px + var(--sat, env(safe-area-inset-top, 0px))) !important; }
     }
+    /* Notch/Dynamic Island: fester Schutzstreifen, damit beim Scrollen nie Inhalt hinter der Insel sichtbar wird */
+    body::before {
+      content: ""; position: fixed; top: 0; left: 0; right: 0;
+      height: var(--sat, env(safe-area-inset-top, 0px));
+      background: var(--navy-dark); z-index: 1001; pointer-events: none;
+    }
+    @media (display-mode: standalone) { html, body { overscroll-behavior-y: none; } }
     /* Kinder-Tab: wichtigste Spalten hervorheben */
     #tab-ped table th:nth-child(5) { background: #B45309 !important; color: #fff !important; }
     #tab-ped table td:nth-child(5) { background: #FFF4CC; font-weight: 800; font-size: 1.02em; color: #7C2D12; border-left: 2px solid #F59E0B; border-right: 2px solid #F59E0B; }
@@ -5254,7 +5261,12 @@ try { if (typeof weightPinnedKey !== 'undefined') window.weightPinnedKey = weigh
     document.body.appendChild(probe);
     var sat=parseFloat(getComputedStyle(probe).paddingTop)||0; probe.parentNode.removeChild(probe);
     var standalone=(window.navigator.standalone===true)||(window.matchMedia&&matchMedia('(display-mode: standalone)').matches);
-    if(sat===0&&standalone&&/iPhone/.test(navigator.userAgent)&&Math.max(screen.width,screen.height)>=812){document.documentElement.style.setProperty('--sat','47px');}
+    var ua=navigator.userAgent, inApp=!/Safari\//.test(ua); /* eingebettete WebView (IPA) hat kein "Safari/" im User-Agent */
+    var hmax=Math.max(screen.width,screen.height);
+    var portrait=(window.innerHeight>=window.innerWidth);
+    if(sat===0&&portrait&&(standalone||inApp)&&/iPhone/.test(ua)&&hmax>=812){
+      document.documentElement.style.setProperty('--sat',(hmax>=874?62:hmax>=852?59:47)+'px');
+    }
     function pad(){document.body.style.paddingTop=(getComputedStyle(bar).position==='fixed')?bar.offsetHeight+'px':'';}
     pad();
     if(window.ResizeObserver){new ResizeObserver(pad).observe(bar);}
