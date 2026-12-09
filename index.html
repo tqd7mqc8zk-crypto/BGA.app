@@ -529,6 +529,17 @@ input, textarea, select, [contenteditable="true"] {
       .sticky-top-bar { position: fixed !important; top: 0; left: 0; right: 0; width: 100%; z-index: 1000; -webkit-transform: translateZ(0); transform: translateZ(0); }
       header { padding-top: calc(8px + var(--sat, env(safe-area-inset-top, 0px))) !important; }
     }
+    /* Touch-Geräte: Kopfzeile + Tabs bleiben stehen, nur der Bereich darunter scrollt (nie hinter Notch/Insel) */
+    @media (max-width: 900px), (pointer: coarse) {
+      html, body { height: 100%; overflow: hidden; }
+      body { height: 100dvh; display: flex; flex-direction: column; padding-bottom: 0 !important; }
+      .sticky-top-bar { position: relative !important; flex: 0 0 auto; top: auto; }
+      #app-scroll {
+        flex: 1 1 auto; min-height: 0; overflow-y: auto; overflow-x: hidden;
+        -webkit-overflow-scrolling: touch; overscroll-behavior-y: contain;
+        padding-bottom: calc(28px + env(safe-area-inset-bottom, 0px));
+      }
+    }
     /* Notch/Dynamic Island: fester Schutzstreifen, damit beim Scrollen nie Inhalt hinter der Insel sichtbar wird */
     body::before {
       content: ""; position: fixed; top: 0; left: 0; right: 0;
@@ -574,11 +585,11 @@ input, textarea, select, [contenteditable="true"] {
 
   <div class="tabs">
     <button class="tab-btn tab-btn-notfall" data-tab="notfall" data-domain="all" onclick="switchTab('notfall', this)">🚨 Notfall (ALS / MH / LAST)</button>
-    <button class="tab-btn" data-tab="meds" data-domain="ana" onclick="switchTab('meds', this)">Anästhesie-Dosierung</button>
+    <button class="tab-btn active" data-tab="meds" data-domain="ana" onclick="switchTab('meds', this)">Anästhesie-Dosierung</button>
     <button class="tab-btn" data-tab="perf" data-domain="ana" onclick="switchTab('perf', this)">Perfusoren</button>
     <button class="tab-btn" data-tab="ped" data-domain="ana" onclick="switchTab('ped', this)">Kinder</button>
     <button class="tab-btn" data-tab="vent" data-domain="ana" onclick="switchTab('vent', this)">Beatmung</button>
-    <button class="tab-btn active" data-tab="bv" data-domain="ana" onclick="switchTab('bv', this)">Blutverlust &amp; Volumen</button>
+    <button class="tab-btn" data-tab="bv" data-domain="ana" onclick="switchTab('bv', this)">Blutverlust &amp; Volumen</button>
     <button class="tab-btn" data-tab="coag" data-domain="ana" onclick="switchTab('coag', this)">Gerinnung (PBM)</button>
         <button class="tab-btn" data-tab="pph" data-domain="ana" onclick="switchTab('pph', this)">Peripartale Hämorrhagie (PPH)</button>
     <button class="tab-btn" data-tab="bga" data-domain="icu" style="display:none;" onclick="switchTab('bga', this)">Blutgasanalyse (BGA)</button>
@@ -590,6 +601,7 @@ input, textarea, select, [contenteditable="true"] {
   </div>
   </div>
 
+  <div id="app-scroll">
   <div class="container">
 
     <!-- ==================== TAB 1: NOTFALL (ALS / MH / LAST) ==================== -->
@@ -986,7 +998,7 @@ input, textarea, select, [contenteditable="true"] {
 </div>
 
     <!-- ==================== TAB 1: BLUTVERLUST & VOLUMEN ==================== -->
-    <div id="tab-bv" class="tab-content active">
+    <div id="tab-bv" class="tab-content">
       <div class="grid-2">
         <div class="card">
           <div class="card-hdr">
@@ -1319,7 +1331,7 @@ input, textarea, select, [contenteditable="true"] {
     </div>
 
     <!-- ==================== TAB 3: ANÄSTHESIE-DOSIERUNG ==================== -->
-    <div id="tab-meds" class="tab-content">
+    <div id="tab-meds" class="tab-content active">
       <div class="grid-2">
         <div class="card">
           <div class="card-hdr">
@@ -1863,6 +1875,7 @@ input, textarea, select, [contenteditable="true"] {
       </div>
     </div>
   </div>
+  </div><!-- /app-scroll -->
 
   <div id="abw_flyover" class="abw-flyover" role="tooltip">
     <button type="button" class="abw-close" aria-label="Schließen" onclick="hideWeightFlyover(true)">×</button>
@@ -1959,9 +1972,16 @@ if (window.__PATH_BLOCKED) { throw new Error("Path lock active"); }
         b.style.display = visible ? '' : 'none';
       });
 
+      if (currentDomainView === 'ana') {
+        const startBtn = tabBtns.find(b => b.getAttribute('data-tab') === 'meds');
+        if (startBtn) switchTab('meds', startBtn);
+        const sc = document.getElementById('app-scroll');
+        if (sc) sc.scrollTop = 0;
+        window.scrollTo(0, 0);
+      }
       const activeBtn = document.querySelector('.tab-btn.active');
       if (!activeBtn || activeBtn.style.display === 'none') {
-        const firstDomainBtn = (currentDomainView === 'ana' && tabBtns.find(b => b.getAttribute('data-tab') === 'bv')) || tabBtns.find(b => b.getAttribute('data-domain') === currentDomainView);
+        const firstDomainBtn = (currentDomainView === 'ana' && tabBtns.find(b => b.getAttribute('data-tab') === 'meds')) || tabBtns.find(b => b.getAttribute('data-domain') === currentDomainView);
         if (firstDomainBtn) {
           switchTab(firstDomainBtn.getAttribute('data-tab'), firstDomainBtn);
         }
