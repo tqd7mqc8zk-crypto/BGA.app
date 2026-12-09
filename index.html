@@ -197,7 +197,7 @@
       background: var(--calc-bg); border-left: 4px solid var(--navy-med);
       padding: 10px 12px; border-radius: 5px; margin-bottom: 10px;
     }
-    .res-box h4 { margin: 0 0 4px; color: var(--navy-dark); font-size: 0.92rem; }
+    .res-box h4 { margin: 0 0 4px; color: var(--navy-dark); font-size: 0.92rem; text-transform: none; }
     .res-box p { margin: 0; font-size: 0.86rem; line-height: 1.42; }
     .dose-table th, .dose-table td { text-align: left; vertical-align: top; padding: 7px 8px; }
     .dose-table td.num { text-align: right; font-weight: 700; color: var(--navy-dark); white-space: nowrap; }
@@ -466,6 +466,15 @@ input, textarea, select, [contenteditable="true"] {
       font-weight: 600;
       position: relative;
     }
+    .bga-abbr-flyover::after {
+      content: "?";
+      display: inline-flex; align-items: center; justify-content: center;
+      width: 16px; height: 16px; margin-left: 4px; border-radius: 50%;
+      background: var(--navy-med); color: #fff; font-size: 0.72rem;
+      font-weight: 700; font-style: normal; line-height: 1;
+      vertical-align: middle;
+    }
+    .card-hdr .bga-abbr-flyover::after { background: #fff; color: var(--navy-med); }
     #bga_global_flyover {
       display: none;
       position: fixed;
@@ -1253,7 +1262,7 @@ input, textarea, select, [contenteditable="true"] {
             <div class="form-row"><label>pCO₂ mmHg (35–45)</label><input type="text" inputmode="decimal" pattern="[0-9.,]*" id="bga_pco2" value="30" enterkeyhint="next" oninput="calcBGA()" /><span class="note">Pflicht</span></div>
             <div class="form-row"><label>HCO₃⁻ mmol/L (22–26)</label><input type="text" inputmode="decimal" pattern="[0-9.,]*" id="bga_hco3" value="14" enterkeyhint="next" oninput="calcBGA()" /><span class="note">Pflicht</span></div>
             <div class="form-row"><label>Base Excess BE gemessen (mmol/L)</label><input type="text" inputmode="text" id="bga_be_in" placeholder="leer = Auto" enterkeyhint="next" oninput="calcBGA()" /><span class="note">Optional (auch negativ, z. B. -11,5)</span></div>
-            <div class="form-row"><label>Natrium mmol/L (135–145)</label><input type="text" inputmode="decimal" pattern="[0-9.,]*" id="bga_na" value="140" enterkeyhint="next" oninput="calcBGA()" /><span class="note">Für AG, Osmolalität & Stewart</span></div>
+            <div class="form-row"><label>Natrium mmol/L (135–145)</label><input type="text" inputmode="decimal" pattern="[0-9.,]*" id="bga_na" value="140" placeholder="Für AG &amp; Stewart" enterkeyhint="next" oninput="calcBGA()" /><span class="note">Für AG, Osmolalität & Stewart</span></div>
             <div class="form-row"><label>Kalium mmol/L (3,5–5,0)</label><input type="text" inputmode="decimal" pattern="[0-9.,]*" id="bga_k" value="3,2" enterkeyhint="next" oninput="calcBGA()" /><span class="note">Für Stewart</span></div>
             <div class="form-row"><label>Chlorid mmol/L (98–107)</label><input type="text" inputmode="decimal" pattern="[0-9.,]*" id="bga_cl" value="116" enterkeyhint="next" oninput="calcBGA()" /><span class="note">Für AG & Stewart</span></div>
             <div class="form-row"><label>Albumin g/L (35–50)</label><input type="text" inputmode="decimal" pattern="[0-9.,]*" id="bga_alb" value="17" enterkeyhint="next" oninput="calcBGA()" /><span class="note">AG-Korr. & Atot</span></div>
@@ -1287,12 +1296,12 @@ input, textarea, select, [contenteditable="true"] {
 
         <div>
           <div class="card">
-            <div class="card-hdr">A) Klassischer Ansatz, BE, Osmolalität & Urin</div>
+            <div class="card-hdr"><span>A) Klassischer Ansatz (BE, Osmolalität, Urin)</span></div>
             <div class="card-body" id="bga_classic_out"></div>
           </div>
 
           <div class="card">
-            <div class="card-hdr">B) Stewart-Ansatz (physikochemisch)</div>
+            <div class="card-hdr"><span>B) Stewart-Ansatz (physikochemisch)</span></div>
             <div class="card-body" id="bga_stewart_out"></div>
           </div>
         </div>
@@ -1330,7 +1339,7 @@ input, textarea, select, [contenteditable="true"] {
               <span class="note">Größe in cm</span>
             </div>
             <div class="form-row">
-              <label>Gemessenes Gewicht TBW (kg)</label>
+              <label>Gemessenes Gewicht <span class="badge badge-tbw">TBW</span> (kg)</label>
               <input type="text" inputmode="decimal" pattern="[0-9.,]*" id="med_tbw" value="59" enterkeyhint="done" oninput="syncPatientFrom('med_tbw'); calcMeds()" />
               <span class="note">Total Body Weight</span>
             </div>
@@ -1346,22 +1355,22 @@ input, textarea, select, [contenteditable="true"] {
               <span class="note" id="med_out_bmi_note">–</span>
             </div>
             <div class="form-row">
-              <label>Totales Körpergewicht TBW (kg)</label>
+              <label>Totales Körpergewicht <span class="badge badge-tbw">TBW</span> (kg)</label>
               <div class="calc-val highlight" id="med_out_tbw">–</div>
               <span class="note">Gemessenes Ist-Gewicht</span>
             </div>
             <div class="form-row">
-              <label><span class="abw-trigger" tabindex="0" data-weight-key="IBW" onmouseenter="showWeightFlyover(event, this, 'IBW')" onmouseleave="hideWeightFlyover()" onclick="toggleWeightFlyover(event, this, 'IBW')">Ideales Körpergewicht IBW (kg) <span class="abw-help-icon">?</span></span></label>
+              <label><span class="abw-trigger" tabindex="0" data-weight-key="IBW" onmouseenter="showWeightFlyover(event, this, 'IBW')" onmouseleave="hideWeightFlyover()" onclick="toggleWeightFlyover(event, this, 'IBW')">Ideales Körpergewicht <span class="badge badge-ibw">IBW</span> (kg) <span class="abw-help-icon">?</span></span></label>
               <div class="calc-val highlight" id="med_out_ibw">–</div>
               <span class="note">Devine-Formel</span>
             </div>
             <div class="form-row">
-              <label><span class="abw-trigger" tabindex="0" data-weight-key="LBW" onmouseenter="showWeightFlyover(event, this, 'LBW')" onmouseleave="hideWeightFlyover()" onclick="toggleWeightFlyover(event, this, 'LBW')">Lean Body Weight LBW (kg) <span class="abw-help-icon">?</span></span></label>
+              <label><span class="abw-trigger" tabindex="0" data-weight-key="LBW" onmouseenter="showWeightFlyover(event, this, 'LBW')" onmouseleave="hideWeightFlyover()" onclick="toggleWeightFlyover(event, this, 'LBW')">Lean Body Weight <span class="badge badge-lbw">LBW</span> (kg) <span class="abw-help-icon">?</span></span></label>
               <div class="calc-val highlight" id="med_out_lbw">–</div>
               <span class="note">Janmahasatian-Formel</span>
             </div>
             <div class="form-row">
-              <label><span class="abw-trigger" tabindex="0" data-weight-key="ABW" onmouseenter="showWeightFlyover(event, this, 'ABW')" onmouseleave="hideWeightFlyover()" onclick="toggleWeightFlyover(event, this, 'ABW')">Adjusted Body Weight ABW (kg) <span class="abw-help-icon">?</span></span></label>
+              <label><span class="abw-trigger" tabindex="0" data-weight-key="ABW" onmouseenter="showWeightFlyover(event, this, 'ABW')" onmouseleave="hideWeightFlyover()" onclick="toggleWeightFlyover(event, this, 'ABW')">Adjusted Body Weight <span class="badge badge-abw">ABW</span> (kg) <span class="abw-help-icon">?</span></span></label>
               <div class="calc-val highlight" id="med_out_abw">–</div>
               <span class="note">IBW + 0,4 × (TBW − IBW)</span>
             </div>
@@ -1887,7 +1896,8 @@ input, textarea, select, [contenteditable="true"] {
       'h1{margin:0 0 12px;font-size:20px;color:#f87171;}p{margin:0 0 10px;line-height:1.5;color:#cbd5e1;font-size:14px;}</style></head>' +
       '<body><div class="box"><h1>Zugriff auf diesen Pfad nicht freigegeben</h1>' +
       '<p>Dieses klinische Webtool darf nur aus dem freigegebenen Arbeitsplatz-/Netzwerkverzeichnis gestartet werden.</p>' +
-      '<p>Lokale Kopien oder unautorisierte Verbreitung sind nicht gestattet.</p></div></body>';
+      '<p>Lokale Kopien oder unautorisierte Verbreitung sind nicht gestattet.</p>' +
+      '<p>Bitte öffnen Sie das Tool über den freigegebenen Arbeitsplatz-/Netzwerkpfad. Wenn Sie dort ebenfalls diese Meldung sehen oder Zugriff benötigen, wenden Sie sich bitte an die zuständige Stelle bzw. den Urheber des Tools.</p></div></body>';
   }
 
   if (!isPathAllowed()) {
@@ -2551,7 +2561,7 @@ if (window.__PATH_BLOCKED) { throw new Error("Path lock active"); }
 
       if (isNaN(ph) || isNaN(pco2) || isNaN(hco3)) {
         cDiv.innerHTML = '<div class="res-box"><h4>Eingabe unvollständig</h4><p>Bitte mindestens pH, pCO₂ und HCO₃⁻ eingeben.</p></div>';
-        sDiv.innerHTML = '';
+        sDiv.innerHTML = '<div class="res-box"><p>Für den Stewart-Ansatz bitte zusätzlich Na, K, Cl, Albumin und Laktat eingeben.</p></div>';
         return;
       }
 
@@ -5376,6 +5386,48 @@ try { if (typeof weightPinnedKey !== 'undefined') window.weightPinnedKey = weigh
     calcNa();
   }
   if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',init); else init();
+})();
+</script>
+<script>
+/* Einheitliche farbige Kennzeichnung der Gewichtsabkürzungen TBW / IBW / LBW / ABW */
+(function(){
+  if (window.__PATH_BLOCKED) return;
+  var CLS = { TBW:'badge-tbw', IBW:'badge-ibw', LBW:'badge-lbw', ABW:'badge-abw' };
+  var RE = /(?<![A-Za-zÄÖÜäöüß0-9_])(TBW|IBW|LBW|ABW)(?![A-Za-zÄÖÜäöüß0-9_])/g;
+  var SKIP = 'script, style, textarea, select, option, input, title, .badge, #abw_flyover, #bga_global_flyover';
+  function enhance(root){
+    if (!root) return;
+    var w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, null), nodes = [], n;
+    while ((n = w.nextNode())) {
+      var v = n.nodeValue;
+      if (!v || !/(TBW|IBW|LBW|ABW)/.test(v)) continue;
+      var p = n.parentElement;
+      if (!p || p.closest(SKIP)) continue;
+      nodes.push(n);
+    }
+    nodes.forEach(function(node){
+      var str = node.nodeValue, last = 0, m, frag = document.createDocumentFragment();
+      RE.lastIndex = 0;
+      while ((m = RE.exec(str)) !== null) {
+        if (m.index > last) frag.appendChild(document.createTextNode(str.slice(last, m.index)));
+        var sp = document.createElement('span');
+        sp.className = 'badge ' + CLS[m[1]];
+        sp.textContent = m[1];
+        frag.appendChild(sp);
+        last = m.index + m[1].length;
+      }
+      if (last === 0) return;
+      if (last < str.length) frag.appendChild(document.createTextNode(str.slice(last)));
+      node.parentNode.replaceChild(frag, node);
+    });
+  }
+  function setup(){
+    var timer = null;
+    var run = function(){ clearTimeout(timer); timer = setTimeout(function(){ enhance(document.body); }, 30); };
+    run();
+    new MutationObserver(run).observe(document.body, { childList: true, subtree: true });
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', setup); else setup();
 })();
 </script>
 </body>
