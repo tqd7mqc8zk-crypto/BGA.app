@@ -587,6 +587,7 @@ input, textarea, select, [contenteditable="true"] {
     <button class="tab-btn tab-btn-notfall" data-tab="notfall" data-domain="all" onclick="switchTab('notfall', this)">🚨 Notfall (ALS / MH / LAST)</button>
     <button class="tab-btn active" data-tab="meds" data-domain="ana" onclick="switchTab('meds', this)">Anästhesie-Dosierung</button>
     <button class="tab-btn" data-tab="perf" data-domain="ana" onclick="switchTab('perf', this)">Perfusoren</button>
+    <button class="tab-btn" data-tab="tci" data-domain="ana" onclick="switchTab('tci', this)">Target Controlled Infusion (TCI)</button>
     <button class="tab-btn" data-tab="ped" data-domain="ana" onclick="switchTab('ped', this)">Kinder</button>
     <button class="tab-btn" data-tab="vent" data-domain="ana" onclick="switchTab('vent', this)">Beatmung</button>
     <button class="tab-btn" data-tab="bv" data-domain="ana" onclick="switchTab('bv', this)">Blutverlust &amp; Volumen</button>
@@ -1585,6 +1586,197 @@ input, textarea, select, [contenteditable="true"] {
       </div>
     </div>
 
+    <!-- ==================== TAB TCI (TARGET CONTROLLED INFUSION) ==================== -->
+    <div id="tab-tci" class="tab-content">
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-hdr">
+            <span>TCI – Patient &amp; PK/PD-Modellwahl</span>
+            <div>
+              <button type="button" class="btn btn-outline" onclick="loadTciPresetAdult(this)">Erwachsen</button>
+              <button type="button" class="btn btn-outline" onclick="loadTciPresetObese(this)">Adipositas</button>
+              <button type="button" class="btn btn-outline" onclick="loadTciPresetChild(this)">Kind (15 kg)</button>
+            </div>
+          </div>
+          <div class="card-body">
+            <div class="form-row">
+              <label>Patientengruppe</label>
+              <select id="tci_cohort" onchange="onTciCohortChange()">
+                <option value="adult" selected>Erwachsene / Adipositas (Tab-Sync aktiv)</option>
+                <option value="child">Kinder (&lt; 16 J., unabhängig / Sync aus Kinder-Tab)</option>
+              </select>
+              <span class="note" id="tci_cohort_note">Synchron mit Erwachsenen-Tabs</span>
+            </div>
+            <div class="form-row">
+              <label>Geschlecht</label>
+              <select id="tci_sex" onchange="onTciPatientInput('tci_sex')">
+                <option value="w" selected>weiblich (w)</option>
+                <option value="m">männlich (m)</option>
+              </select>
+              <span class="note">Für FFM / LBM &amp; Eleveld / Schnider / Minto</span>
+            </div>
+            <div class="form-row">
+              <label>Alter (Jahre)</label>
+              <input type="text" inputmode="decimal" pattern="[0-9.,]*" id="tci_age" value="" placeholder="z. B. 55 (oder 3 beim Kind)" oninput="onTciPatientInput('tci_age')" />
+              <span class="note" id="tci_age_note">Maturation &amp; altersabhängige Clearance</span>
+            </div>
+            <div class="form-row">
+              <label>Größe (cm)</label>
+              <input type="text" inputmode="decimal" pattern="[0-9.,]*" id="tci_height" value="" placeholder="z. B. 163" oninput="onTciPatientInput('tci_height')" />
+              <span class="note">Für BMI, IBW, LBW &amp; Fat-Free Mass (FFM)</span>
+            </div>
+            <div class="form-row">
+              <label>Gewicht TBW (kg)</label>
+              <input type="text" inputmode="decimal" pattern="[0-9.,]*" id="tci_weight" value="" placeholder="z. B. 59" oninput="onTciPatientInput('tci_weight')" />
+              <span class="note">Ist-Gewicht (Total Body Weight)</span>
+            </div>
+            <div class="form-row">
+              <label>PK-Bezugsgewichte</label>
+              <div id="tci_weight_chips" style="display:flex; flex-wrap:wrap; gap:6px; align-items:center;">–</div>
+              <span class="note" id="tci_bmi_note">BMI / FFM (Al-Sallami) / LBM (James)</span>
+            </div>
+            <div id="tci_model_alert" class="abx-inline-note" style="display:none; margin-top:8px;"></div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-hdr">
+            <span>TCI-Spritze, Zielkonzentration &amp; Raten-Timer</span>
+            <div>
+              <button type="button" class="btn btn-outline" onclick="testTciRateAlert(this)">🔔 Ton-Test</button>
+              <button type="button" class="btn btn-outline" onclick="clearTciInputs(this)">Leeren</button>
+            </div>
+          </div>
+          <div class="card-body">
+            <div class="form-row">
+              <label>Wirkstoff &amp; PK/PD-Modell</label>
+              <select id="tci_model" onchange="onTciModelChange()">
+                <option value="prop_eleveld" selected>Propofol – Eleveld (Allzweck: Erw., Adipositas, Kinder)</option>
+                <option value="prop_schnider">Propofol – Schnider (Erwachsene, Ce/Cp)</option>
+                <option value="remi_eleveld">Remifentanil – Eleveld (Allzweck: Erw., Adipositas, Kinder)</option>
+                <option value="remi_minto">Remifentanil – Minto (Erwachsene, Ce/Cp)</option>
+              </select>
+              <span class="note" id="tci_model_hint">Allzweckmodell (Eleveld 2018)</span>
+            </div>
+
+            <div class="form-row">
+              <label>Ziel-Kompartiment</label>
+              <select id="tci_mode" onchange="calcTci()">
+                <option value="Ce" selected>Effektkompartiment (Ce – Wirkort-Steuerung)</option>
+                <option value="Cp">Plasma-Kompartiment (Cp – Plasmaziel)</option>
+              </select>
+              <span class="note" id="tci_ke0_note">k_e0 &amp; T_peak wird modellabhängig berechnet</span>
+            </div>
+
+            <div class="form-row">
+              <label>Spritzen-Konzentration</label>
+              <div style="display:flex; gap:6px;">
+                <select id="tci_conc_preset" onchange="onTciConcPresetChange()">
+                  <option value="10" selected>Propofol 1 % (10 mg/ml)</option>
+                  <option value="20">Propofol 2 % (20 mg/ml)</option>
+                  <option value="50_mcg">Remifentanil 50 µg/ml (2,5 mg / 50 ml)</option>
+                  <option value="20_mcg">Remifentanil 20 µg/ml (1 mg / 50 ml)</option>
+                  <option value="custom">Eigene Konzentration…</option>
+                </select>
+                <input type="text" inputmode="decimal" pattern="[0-9.,]*" id="tci_custom_conc" value="10" style="max-width:92px;" oninput="calcTci()" />
+              </div>
+              <span class="note" id="tci_conc_unit_note">mg/ml (Propofol) bzw. µg/ml (Remifentanil)</span>
+            </div>
+
+            <div class="form-row">
+              <label>Zielkonzentration (<span id="tci_target_unit_lbl">µg/ml</span>)</label>
+              <div style="display:flex; gap:6px; align-items:center;">
+                <input type="text" inputmode="decimal" pattern="[0-9.,]*" id="tci_target" value="3,5" oninput="onTciTargetChange()" />
+                <span class="note" id="tci_opioid_cov_wrap" style="white-space:nowrap;">
+                  <label style="display:inline-flex; align-items:center; gap:4px; font-weight:600; cursor:pointer;">
+                    <input type="checkbox" id="tci_with_opioid" checked onchange="calcTci()" /> + Opioid
+                  </label>
+                </span>
+              </div>
+              <span class="note" id="tci_target_range_note">Einleitung: 3,0–6,0 µg/ml | Aufrechterhaltung: 2,5–4,5 µg/ml</span>
+            </div>
+
+            <div class="form-row">
+              <label>Initialbolus &amp; Start-Laufrate</label>
+              <div class="calc-val highlight" id="tci_bolus_out" style="font-size:1.02rem;">–</div>
+              <span class="note" id="tci_peak_note">–</span>
+            </div>
+
+            <div class="form-row">
+              <label>Echtzeit-TCI-Timer &amp; Raten-Signal</label>
+              <div style="display:flex; flex-wrap:wrap; gap:6px; align-items:center;">
+                <button type="button" class="btn btn-primary" id="tci_timer_start_btn" onclick="startTciTimer()">▶ Start</button>
+                <button type="button" class="btn btn-outline" onclick="pauseTciTimer()">⏸ Pause</button>
+                <button type="button" class="btn btn-outline" onclick="resetTciTimer()">↺ Reset</button>
+                <button type="button" class="btn btn-outline" onclick="advanceTciStep()">⏭ Nächster Raten-Schritt</button>
+                <label style="display:inline-flex; align-items:center; gap:4px; font-size:0.82rem; font-weight:600; cursor:pointer;">
+                  <input type="checkbox" id="tci_sound_on" checked /> Akustik + Blink-Signal bei Ratenwechsel
+                </label>
+              </div>
+              <span class="note" id="tci_timer_status">Timer gestoppt (00:00) – signalisiert jeden Ratenwechsel</span>
+            </div>
+
+            <div id="tci_rate_banner" class="abx-banner" style="display:none; margin-top:8px; border-left:4px solid #B45309; background:#FFFBEB;">
+              <strong id="tci_rate_banner_title">🔔 Ratenwechsel:</strong> <span id="tci_rate_banner_text">–</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-hdr">
+          <span>PK/PD-Kompartiment-Parameter &amp; Abstufung der Infusionsraten (ml/h)</span>
+          <span style="font-size:0.78rem; font-weight:500;" id="tci_pk_summary_hdr">3-Kompartiment-Simulation</span>
+        </div>
+        <div class="card-body" id="tci_pk_box"></div>
+        <div class="card-body table-wrap">
+          <table class="dose-table">
+            <thead>
+              <tr>
+                <th>Zeitintervall</th>
+                <th>Phase / PK-Kompensation</th>
+                <th>Infusionsrate (mg/h bzw. µg/h)</th>
+                <th>Gewichtsbezogen</th>
+                <th>Perfusor-Laufrate (ml/h)</th>
+                <th>Erreichte Ce / Cp</th>
+              </tr>
+            </thead>
+            <tbody id="tci_schedule_tbody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-hdr">
+          <span>Leitlinien-Hinweise &amp; Wissenschaftliche Quellen (TCI / TIVA)</span>
+          <span style="font-size:0.78rem; font-weight:500;">Eleveld · Schnider · Minto · DGAI</span>
+        </div>
+        <div class="card-body">
+          <div class="abx-banner" style="margin-bottom:10px;">
+            <strong>Klinische Sicherheit (DGAI-Empfehlungen zur TIVA):</strong>
+            <ul style="margin:6px 0 0 18px; line-height:1.45;">
+              <li><strong>Gefäßzugang &amp; Rückschlagventil:</strong> TCI-Leitung möglichst patientennah über Rückschlagventil anschließen; regelmäßig auf Paravasat, Okklusion oder Diskonnektion prüfen (bei TIVA fehlt die exspiratorische Gasüberwachung).</li>
+              <li><strong>Awareness-Prophylaxe:</strong> Bei Einsatz neuromuskulärer Blocker (Muskelrelaxanzien) wird ein prozessiertes EEG-Monitoring (z. B. BIS / Entropy) empfohlen.</li>
+              <li><strong>Adipositas-Hinweis:</strong> Das klassische Schnider-Modell verwendet die James-LBM-Formel, die bei Adipositas (BMI &gt; 35–42 kg/m²) abknickt und paradoxe $k_{21}$-Werte erzeugen kann – hier bietet das <strong>Eleveld-Allzweckmodell</strong> eine validierte allometrische Skalierung.</li>
+            </ul>
+          </div>
+          <div class="res-box">
+            <h4>Referenzierte Studien &amp; Leitlinien</h4>
+            <ol style="margin:6px 0 0 18px; font-size:0.84rem; line-height:1.5;">
+              <li><strong>Eleveld DJ et al.</strong> Pharmacokinetic-pharmacodynamic model for propofol for broad application in anaesthesia and sedation. <em>Br J Anaesth</em> 2018; 120(5): 942–959.</li>
+              <li><strong>Vellinga R et al.</strong> Prospective clinical validation of the Eleveld propofol pharmacokinetic-pharmacodynamic model in general anaesthesia. <em>Br J Anaesth</em> 2021; 126(2): 386–394.</li>
+              <li><strong>Eleveld DJ et al.</strong> An allometric model of remifentanil pharmacokinetics and pharmacodynamics (Allzweckmodell). <em>Anesthesiology / Br J Anaesth</em> 2017.</li>
+              <li><strong>Schnider TW et al.</strong> The influence of method of administration and covariates on the pharmacokinetics of propofol in adult volunteers. <em>Anesthesiology</em> 1998; 88: 1170–1182 &amp; 1999; 90: 1502–1516.</li>
+              <li><strong>Minto CF et al.</strong> Influence of age and gender on the pharmacokinetics and pharmacodynamics of remifentanil. <em>Anesthesiology</em> 1997; 86(1): 10–23.</li>
+              <li><strong>Linassi F et al.</strong> Schnider vs. Eleveld Propofol TCI – Klinischer Modellvergleich. <em>Life</em> 2023; 13(10): 2065.</li>
+              <li><strong>Systematic Review &amp; Übersicht Allzweckmodelle:</strong> Target-Controlled Infusion of Propofol (PRISMA 2020, PMC12034585) &amp; General-Purpose PK/PD Models (PMC9101974).</li>
+              <li><strong>DGAI S1-Leitlinie / Empfehlungen zur TIVA:</strong> Sichere Durchführung der totalen intravenösen Anästhesie, Rückschlagventile und EEG-Monitoring bei Relaxierung.</li>
+            </ol>
+          </div>
+        </div>
+      </div>
+    </div>
+
     <!-- ==================== TAB KINDER (EIGENSTÄNDIG / OHNE AUTO-SYNC) ==================== -->
     <div id="tab-ped" class="tab-content">
       <div class="grid-2">
@@ -1866,6 +2058,10 @@ input, textarea, select, [contenteditable="true"] {
             <strong>IBW (Ideales Körpergewicht, Devine):</strong> Männer = 50 + 0,91 × (Größe − 152,4); Frauen = 45,5 + 0,91 × (Größe − 152,4).<br>
             <strong>LBW (Lean Body Weight, Janmahasatian):</strong> Männer = (9270 × TBW) / (6680 + 216 × BMI); Frauen = (9270 × TBW) / (8780 + 244 × BMI).<br>
             <strong>Adjusted Body Weight (ABW für Sugammadex / Propofol-Erhaltung):</strong> IBW + 0,4 × (TBW − IBW).</p>
+          </div>
+          <div class="res-box">
+            <h4>Target Controlled Infusion (TCI) – PK/PD-Modelle &amp; Literatur</h4>
+            <p>Die TCI-Berechnungen basieren auf den publizierten 3-Kompartiment-PK/PD-Modellen nach <strong>Eleveld et al.</strong> (Propofol 2018 / Validierung Vellinga et al. 2021; Remifentanil 2017 – Allzweckmodelle für Erwachsene, Adipositas und Pädiatrie), <strong>Schnider et al.</strong> (Propofol 1998/1999) und <strong>Minto et al.</strong> (Remifentanil 1997) unter Berücksichtigung der DGAI-Empfehlungen zur sicheren TIVA (Rückschlagventil, Zugangskontrolle, EEG-Monitoring bei Muskelrelaxierung).</p>
           </div>
           <div class="res-box">
             <h4>Medizinischer Haftungsausschluss</h4>
@@ -3505,6 +3701,21 @@ if (window.__PATH_BLOCKED) { throw new Error("Path lock active"); }
         note: "Prämedikation p.o./rektal: 0,3–0,5 mg/kg (max. 7,5–10 mg)."
       },
       {
+        cat: "Sedierung", name: "Dexmedetomidin i.v. (Off-Label-Use)", conc: "4 mcg/ml (verdünnt; z. B. 200 mcg/50 ml)",
+        minKg: 1.0, maxKg: 2.0, unit: "mcg", mgPerMl: 4, maxSingle: null,
+        note: "Off-Label-Use: Langsam über 10 Minuten i.v. verabreichen (Bradykardie-/Hypotonie-Monitoring)."
+      },
+      {
+        cat: "Prämedikation", name: "Dexmedetomidin oral (p.o., Off-Label-Use)", conc: "100 mcg/ml (Ampullenlösung p.o.)",
+        minKg: 4.0, maxKg: 4.0, unit: "mcg", mgPerMl: 100, maxSingle: null,
+        note: "Off-Label-Use: 4 mcg/kg oral ca. 120 Minuten präoperativ verabreichen."
+      },
+      {
+        cat: "Prämedikation", name: "Dexmedetomidin nasal (MAD, Off-Label-Use)", conc: "100 mcg/ml (unverdünnt per Zerstäuber)",
+        minKg: 2.0, maxKg: 4.0, unit: "mcg", mgPerMl: 100, maxSingle: 200,
+        note: "Off-Label-Use: 2–4 mcg/kg nasal 30–45 Minuten präoperativ (max. 200 mcg; auf beide Nasenlöcher verteilen)."
+      },
+      {
         cat: "Opioid", name: "Fentanyl i.v.", conc: "50 mcg/ml (0,05 mg/ml)",
         minKg: 1.0, maxKg: 3.0, unit: "mcg", mgPerMl: 50, maxSingle: null,
         note: "Langsam injizieren (Thoraxrigidität / Atemdepression beachten)."
@@ -3758,6 +3969,7 @@ if (window.__PATH_BLOCKED) { throw new Error("Path lock active"); }
         </tr>`;
       }).join("");
 
+      if (typeof syncTciFromPedIfChild === 'function') syncTciFromPedIfChild();
       const pedPerfBody = document.getElementById('ped_perf_tbody');
       pedPerfBody.innerHTML = PERF_DRUGS.map(d => {
         const dConc = d.id === "propofol"
@@ -4912,6 +5124,7 @@ if (window.__PATH_BLOCKED) { throw new Error("Path lock active"); }
       if (skipFn !== 'calcBV' && typeof calcBV === 'function') calcBV();
       if (skipFn !== 'calcMeds' && typeof calcMeds === 'function') calcMeds();
       if (skipFn !== 'calcPerf' && typeof calcPerf === 'function') calcPerf();
+      if (skipFn !== 'calcTci' && typeof syncTciFromGlobalIfAdult === 'function') syncTciFromGlobalIfAdult();
       if (skipFn !== 'calcRenal' && typeof calcRenal === 'function') calcRenal();
       if (skipFn !== 'calcVent' && typeof calcVent === 'function') calcVent();
       if (skipFn !== 'calcCoag' && typeof calcCoag === 'function') calcCoag();
@@ -5032,6 +5245,594 @@ try { if (typeof calcElyte !== 'undefined') window.calcElyte = calcElyte; } catc
 try { if (typeof calcEmerg !== 'undefined') window.calcEmerg = calcEmerg; } catch(e) {}
 try { if (typeof calcMeds !== 'undefined') window.calcMeds = calcMeds; } catch(e) {}
 try { if (typeof calcPed !== 'undefined') window.calcPed = calcPed; } catch(e) {}
+
+    // ==================== TARGET CONTROLLED INFUSION (TCI) ENGINE ====================
+    let tciScheduleSteps = [];
+    let tciTimerInterval = null;
+    let tciElapsedSec = 0;
+    let tciLastStepIdx = -1;
+    let tciLastRateSignature = "";
+
+    function syncTciFromGlobalIfAdult() {
+      const coh = document.getElementById('tci_cohort')?.value || 'adult';
+      if (coh !== 'adult') return;
+      const sEl = document.getElementById('tci_sex');
+      const aEl = document.getElementById('tci_age');
+      const hEl = document.getElementById('tci_height');
+      const wEl = document.getElementById('tci_weight');
+      if (sEl && patientState.sex) sEl.value = patientState.sex;
+      if (aEl) aEl.value = patientState.age || "";
+      if (hEl) hEl.value = patientState.height || "";
+      if (wEl) wEl.value = patientState.weight || "";
+      calcTci();
+    }
+
+    function syncTciFromPedIfChild() {
+      const coh = document.getElementById('tci_cohort')?.value || 'adult';
+      if (coh !== 'child') return;
+      const aEl = document.getElementById('tci_age');
+      const hEl = document.getElementById('tci_height');
+      const wEl = document.getElementById('tci_weight');
+      const pedA = document.getElementById('ped_age')?.value || "";
+      const pedH = document.getElementById('ped_height')?.value || "";
+      const pedW = document.getElementById('ped_weight')?.value || "";
+      if (aEl && pedA !== "") aEl.value = pedA;
+      if (hEl && pedH !== "") hEl.value = pedH;
+      if (wEl && pedW !== "") wEl.value = pedW;
+      calcTci();
+    }
+
+    function onTciCohortChange() {
+      const coh = document.getElementById('tci_cohort').value;
+      const note = document.getElementById('tci_cohort_note');
+      const modSel = document.getElementById('tci_model');
+      if (coh === 'child') {
+        note.textContent = "Kinder-Modus (kein Auto-Sync aus Erwachsenen-Tabs)";
+        if (modSel.value === 'prop_schnider') modSel.value = 'prop_eleveld';
+        if (modSel.value === 'remi_minto') modSel.value = 'remi_eleveld';
+        syncTciFromPedIfChild();
+      } else {
+        note.textContent = "Synchron mit Erwachsenen-Tabs";
+        syncTciFromGlobalIfAdult();
+      }
+      onTciModelChange(false);
+    }
+
+    function onTciPatientInput(fieldId) {
+      const coh = document.getElementById('tci_cohort')?.value || 'adult';
+      const val = document.getElementById(fieldId)?.value || "";
+      if (coh === 'adult') {
+        const map = { tci_sex: 'sex', tci_age: 'age', tci_height: 'height', tci_weight: 'weight' };
+        const g = map[fieldId];
+        if (g) {
+          patientState[g] = val;
+          applyPatientStateToAllFields(null);
+          recalcAllPatientTabs('calcTci');
+        }
+      }
+      calcTci();
+    }
+
+    function loadTciPresetAdult(btn) {
+      document.getElementById('tci_cohort').value = 'adult';
+      document.getElementById('tci_cohort_note').textContent = "Synchron mit Erwachsenen-Tabs";
+      patientState.sex = "w";
+      patientState.age = "55";
+      patientState.height = "163";
+      patientState.weight = "59";
+      applyPatientStateToAllFields(null);
+      syncTciFromGlobalIfAdult();
+      recalcAllPatientTabs('calcTci');
+      if (btn) notifyAction(btn, "Erwachsenen-Referenz (59 kg) geladen");
+    }
+
+    function loadTciPresetObese(btn) {
+      document.getElementById('tci_cohort').value = 'adult';
+      document.getElementById('tci_cohort_note').textContent = "Synchron mit Erwachsenen-Tabs";
+      document.getElementById('tci_model').value = 'prop_eleveld';
+      onTciModelChange(false);
+      patientState.sex = "m";
+      patientState.age = "48";
+      patientState.height = "175";
+      patientState.weight = "132";
+      applyPatientStateToAllFields(null);
+      syncTciFromGlobalIfAdult();
+      recalcAllPatientTabs('calcTci');
+      if (btn) notifyAction(btn, "Adipositas-Profil (132 kg, Eleveld) geladen");
+    }
+
+    function loadTciPresetChild(btn) {
+      document.getElementById('tci_cohort').value = 'child';
+      document.getElementById('tci_cohort_note').textContent = "Kinder-Modus (unabhängig von Erwachsenen-Tabs)";
+      const modSel = document.getElementById('tci_model');
+      if (modSel.value === 'prop_schnider') modSel.value = 'prop_eleveld';
+      if (modSel.value === 'remi_minto') modSel.value = 'remi_eleveld';
+      onTciModelChange(false);
+      document.getElementById('tci_sex').value = 'm';
+      document.getElementById('tci_age').value = '3';
+      document.getElementById('tci_height').value = '98';
+      document.getElementById('tci_weight').value = '15';
+      calcTci();
+      if (btn) notifyAction(btn, "Kind 15 kg (3 J., Eleveld) geladen");
+    }
+
+    function clearTciInputs(btn) {
+      pauseTciTimer();
+      tciElapsedSec = 0;
+      tciLastStepIdx = -1;
+      tciLastRateSignature = "";
+      document.getElementById('tci_age').value = "";
+      document.getElementById('tci_height').value = "";
+      document.getElementById('tci_weight').value = "";
+      document.getElementById('tci_rate_banner').style.display = "none";
+      updateTciTimerDisplay();
+      calcTci();
+      if (btn) notifyAction(btn, "TCI-Eingaben geleert");
+    }
+
+    function onTciModelChange(resetTarget = true) {
+      const m = document.getElementById('tci_model').value;
+      const isProp = m.startsWith('prop_');
+      const concPreset = document.getElementById('tci_conc_preset');
+      const customConc = document.getElementById('tci_custom_conc');
+      const unitLbl = document.getElementById('tci_target_unit_lbl');
+      const rangeNote = document.getElementById('tci_target_range_note');
+      const modelHint = document.getElementById('tci_model_hint');
+      const opioidWrap = document.getElementById('tci_opioid_cov_wrap');
+      const tgtEl = document.getElementById('tci_target');
+
+      if (isProp) {
+        unitLbl.textContent = "µg/ml";
+        document.getElementById('tci_conc_unit_note').textContent = "mg/ml (1 % = 10 mg/ml | 2 % = 20 mg/ml)";
+        rangeNote.textContent = "Einleitung: 3,0–6,0 µg/ml | Aufrechterhaltung: 2,5–4,5 µg/ml";
+        opioidWrap.style.display = m === 'prop_eleveld' ? "inline-block" : "none";
+        if (concPreset.value === '50_mcg' || concPreset.value === '20_mcg') {
+          concPreset.value = '10';
+          customConc.value = '10';
+        }
+        if (resetTarget) tgtEl.value = "3,5";
+        modelHint.textContent = m === 'prop_eleveld'
+          ? "Eleveld (2018): Allzweckmodell (Erw., Adipositas, Kinder)"
+          : "Schnider (1998/1999): Erwachsenen-Modell (James-LBM)";
+      } else {
+        unitLbl.textContent = "ng/ml";
+        document.getElementById('tci_conc_unit_note').textContent = "µg/ml (Standard: 50 µg/ml = 2,5 mg / 50 ml)";
+        rangeNote.textContent = "Analgesie: 2–4 ng/ml | Intubation / starker Reiz: 4–8 ng/ml";
+        opioidWrap.style.display = "none";
+        if (concPreset.value === '10' || concPreset.value === '20') {
+          concPreset.value = '50_mcg';
+          customConc.value = '50';
+        }
+        if (resetTarget) tgtEl.value = "4,0";
+        modelHint.textContent = m === 'remi_eleveld'
+          ? "Eleveld (2017): Allzweckmodell (Erw., Adipositas, Kinder)"
+          : "Minto (1997): Erwachsenen-Modell (James-LBM)";
+      }
+      calcTci();
+    }
+
+    function onTciConcPresetChange() {
+      const p = document.getElementById('tci_conc_preset').value;
+      const custom = document.getElementById('tci_custom_conc');
+      if (p === '10') custom.value = '10';
+      else if (p === '20') custom.value = '20';
+      else if (p === '50_mcg') custom.value = '50';
+      else if (p === '20_mcg') custom.value = '20';
+      calcTci();
+    }
+
+    function computeAlSallamiFFM(sex, ageY, hCm, wKg) {
+      const bmi = wKg / Math.pow(hCm / 100, 2);
+      if (sex === 'm') {
+        const whsMax = 42.92 * Math.pow(hCm / 100, 2);
+        const whs50 = 30.93 * Math.pow(hCm / 100, 2);
+        const adultFfm = (whsMax * wKg) / (whs50 + wKg);
+        const ageFactor = 0.88 + (1 - 0.88) / (1 + Math.pow(ageY / 13.4, -12.7));
+        return adultFfm * ageFactor;
+      } else {
+        const whsMax = 37.99 * Math.pow(hCm / 100, 2);
+        const whs50 = 35.98 * Math.pow(hCm / 100, 2);
+        const adultFfm = (whsMax * wKg) / (whs50 + wKg);
+        const ageFactor = 1.11 + (1 - 1.11) / (1 + Math.pow(ageY / 7.1, -1.1));
+        return adultFfm * ageFactor;
+      }
+    }
+
+    function computeJamesLBM(sex, hCm, wKg) {
+      if (sex === 'm') return 1.1 * wKg - 128 * Math.pow(wKg / hCm, 2);
+      return 1.07 * wKg - 148 * Math.pow(wKg / hCm, 2);
+    }
+
+    function getTciPkParameters(modelId, sex, ageY, hCm, wKg, withOpioid) {
+      const bmi = wKg / Math.pow(hCm / 100, 2);
+      const ffm = computeAlSallamiFFM(sex, ageY, hCm, wKg);
+      const lbmRaw = computeJamesLBM(sex, hCm, wKg);
+      const lbm = Math.max(25, lbmRaw);
+      const refW = 70.0;
+      const refAge = 35.0;
+      const pmaWeeks = ageY * 52.18 + 40.0;
+
+      if (modelId === 'prop_schnider') {
+        const v1 = 4.27;
+        const v2 = Math.max(5.0, 18.9 - 0.391 * (ageY - 53));
+        const v3 = 238.0;
+        const cl1 = Math.max(0.4, 1.89 + 0.0456 * (wKg - 77) - 0.0681 * (lbm - 59) + 0.0264 * (hCm - 177));
+        const cl2 = Math.max(0.3, 1.29 - 0.024 * (ageY - 53));
+        const cl3 = 0.836;
+        const ke0 = 0.456;
+        return {
+          drug: 'propofol', label: 'Propofol (Schnider)', unitConc: 'µg/ml', unitMass: 'mg',
+          v1, v2, v3, cl1, cl2, cl3, ke0,
+          k10: cl1 / v1, k12: cl2 / v1, k13: cl3 / v1, k21: cl2 / v2, k31: cl3 / v3,
+          ce50: Math.max(1.8, 3.0 - 0.015 * (ageY - 40)),
+          lbmParadox: (sex === 'm' && bmi > 42) || (sex === 'w' && bmi > 35),
+          ffm, lbm: lbmRaw, bmi
+        };
+      }
+
+      if (modelId === 'prop_eleveld') {
+        const fAgeing = Math.exp(-0.0156 * (ageY - refAge));
+        const fCentral = wKg / (wKg + 33.6);
+        const fCentralRef = refW / (refW + 33.6);
+        const v1 = 6.28 * (fCentral / fCentralRef);
+        const v2 = 25.5 * (wKg / refW) * fAgeing;
+        const ffmRef = computeAlSallamiFFM('m', refAge, 170, refW);
+        const v3 = 273.0 * (ffm / ffmRef) * (withOpioid ? Math.exp(-0.0138 * ageY) : 1.0);
+        const matCl = Math.pow(pmaWeeks, 9.06) / (Math.pow(pmaWeeks, 9.06) + Math.pow(42.3, 9.06));
+        const matClRef = Math.pow(35 * 52.18 + 40, 9.06) / (Math.pow(35 * 52.18 + 40, 9.06) + Math.pow(42.3, 9.06));
+        const sexMult = sex === 'w' ? 1.18 : 1.0;
+        const opMult = withOpioid ? Math.exp(-0.00286 * ageY) : 1.0;
+        const cl1 = 1.79 * sexMult * Math.pow(wKg / refW, 0.75) * (matCl / matClRef) * opMult;
+        const cl2 = 1.75 * Math.pow(v2 / 25.5, 0.75) * (1 + 1.3 * (1 - matCl / matClRef));
+        const cl3 = 1.11 * Math.pow(ffm / ffmRef, 0.75) * (matCl / matClRef);
+        const ke0 = 0.146 * Math.pow(wKg / refW, -0.25);
+        const ce50 = 3.08 * Math.exp(-0.00635 * (ageY - refAge));
+        return {
+          drug: 'propofol', label: 'Propofol (Eleveld Allzweck)', unitConc: 'µg/ml', unitMass: 'mg',
+          v1, v2, v3, cl1, cl2, cl3, ke0,
+          k10: cl1 / v1, k12: cl2 / v1, k13: cl3 / v1, k21: cl2 / v2, k31: cl3 / v3,
+          ce50, lbmParadox: false, ffm, lbm: lbmRaw, bmi
+        };
+      }
+
+      if (modelId === 'remi_minto') {
+        const v1 = Math.max(2.0, 5.1 - 0.0201 * (ageY - 40) + 0.072 * (lbm - 55));
+        const v2 = Math.max(3.0, 9.82 - 0.0811 * (ageY - 40) + 0.108 * (lbm - 55));
+        const v3 = 5.42;
+        const cl1 = Math.max(0.8, 2.6 - 0.0162 * (ageY - 40) + 0.0191 * (lbm - 55));
+        const cl2 = Math.max(0.5, 2.05 - 0.0301 * (ageY - 40));
+        const cl3 = Math.max(0.03, 0.076 - 0.00113 * (ageY - 40));
+        const ke0 = Math.max(0.2, 0.595 - 0.007 * (ageY - 40));
+        return {
+          drug: 'remifentanil', label: 'Remifentanil (Minto)', unitConc: 'ng/ml', unitMass: 'mcg',
+          v1, v2, v3, cl1, cl2, cl3, ke0,
+          k10: cl1 / v1, k12: cl2 / v1, k13: cl3 / v1, k21: cl2 / v2, k31: cl3 / v3,
+          ce50: Math.max(1.5, 4.5 - 0.03 * (ageY - 40)),
+          lbmParadox: (sex === 'm' && bmi > 42) || (sex === 'w' && bmi > 35),
+          ffm, lbm: lbmRaw, bmi
+        };
+      }
+
+      // remi_eleveld (2017 allometric general purpose)
+      const ffmRef = computeAlSallamiFFM('m', refAge, 170, refW);
+      const matRemi = Math.pow(pmaWeeks, 2.5) / (Math.pow(pmaWeeks, 2.5) + Math.pow(40.0, 2.5));
+      const matRemiRef = Math.pow(35 * 52.18 + 40, 2.5) / (Math.pow(35 * 52.18 + 40, 2.5) + Math.pow(40.0, 2.5));
+      const ageDecay = Math.exp(-0.0055 * (ageY - refAge));
+      const v1 = 5.81 * (ffm / ffmRef) * Math.exp(-0.005 * (ageY - refAge));
+      const v2 = 8.82 * (ffm / ffmRef) * Math.exp(-0.008 * (ageY - refAge));
+      const v3 = 5.03 * (ffm / ffmRef) * Math.exp(-0.006 * (ageY - refAge));
+      const cl1 = 2.58 * Math.pow(ffm / ffmRef, 0.75) * (matRemi / matRemiRef) * ageDecay;
+      const cl2 = 1.72 * Math.pow(v2 / 8.82, 0.75) * ageDecay;
+      const cl3 = 0.124 * Math.pow(v3 / 5.03, 0.75) * ageDecay;
+      const ke0 = 1.09 * Math.exp(-0.0289 * (ageY - refAge));
+      return {
+        drug: 'remifentanil', label: 'Remifentanil (Eleveld Allzweck)', unitConc: 'ng/ml', unitMass: 'mcg',
+        v1, v2, v3, cl1, cl2, cl3, ke0,
+        k10: cl1 / v1, k12: cl2 / v1, k13: cl3 / v1, k21: cl2 / v2, k31: cl3 / v3,
+        ce50: Math.max(1.5, 4.2 * Math.exp(-0.012 * (ageY - refAge))),
+        lbmParadox: false, ffm, lbm: lbmRaw, bmi
+      };
+    }
+
+    function simulateTciStepped(pk, targetConc, mode, concSpritze, wKg) {
+      // Simulate 1-minute resolution over 180 minutes with exact 3-compartment + effect-site Euler integration (dt = 0.05 min)
+      const dt = 0.05;
+      let a1 = 0, a2 = 0, a3 = 0, ce = 0;
+      const maxRatePerMin = (1200 / 60) * concSpritze; // pump ceiling ~1200 ml/h
+      const minuteRates = []; // mass per minute (mg/min or mcg/min)
+      const minuteCe = [];
+      const minuteCp = [];
+
+      // Initial loading bolus for Cp vs Ce targeting
+      let bolusMass = targetConc * pk.v1;
+      if (mode === 'Ce') {
+        // Overshoot factor for effect-site targeting based on ke0 vs distribution
+        const ratio = Math.min(2.1, Math.max(1.15, 1 + 0.42 / Math.max(0.12, pk.ke0)));
+        bolusMass = targetConc * pk.v1 * ratio;
+      }
+      a1 += bolusMass;
+
+      for (let m = 0; m < 180; m++) {
+        const cpNow = a1 / pk.v1;
+        let ratePerMin = 0;
+
+        if (mode === 'Ce' && ce < targetConc * 0.96 && m < 4) {
+          // Wait for peak effect-site equilibration before resuming maintenance infusion
+          ratePerMin = 0;
+        } else {
+          // Exact compensation for elimination + intercompartmental flux to hold C1 = targetConc
+          const c2Now = a2 / pk.v2;
+          const c3Now = a3 / pk.v3;
+          const fluxOut = pk.cl1 * targetConc + pk.cl2 * (targetConc - c2Now) + pk.cl3 * (targetConc - c3Now);
+          const corr = (targetConc - cpNow) * pk.v1 * 0.85;
+          ratePerMin = Math.max(0, Math.min(maxRatePerMin, fluxOut + corr));
+        }
+
+        minuteRates.push(ratePerMin);
+
+        const steps = Math.round(1.0 / dt);
+        for (let s = 0; s < steps; s++) {
+          const cp = a1 / pk.v1;
+          const c2 = a2 / pk.v2;
+          const c3 = a3 / pk.v3;
+          const da1 = ratePerMin - pk.cl1 * cp - pk.cl2 * (cp - c2) - pk.cl3 * (cp - c3);
+          const da2 = pk.cl2 * (cp - c2);
+          const da3 = pk.cl3 * (cp - c3);
+          const dce = pk.ke0 * (cp - ce);
+          a1 += da1 * dt;
+          a2 += da2 * dt;
+          a3 += da3 * dt;
+          ce += dce * dt;
+        }
+        minuteCp.push(a1 / pk.v1);
+        minuteCe.push(ce);
+      }
+
+      const avgRange = (arr, startM, endM) => {
+        let sum = 0, n = 0;
+        for (let i = startM; i < Math.min(endM, arr.length); i++) { sum += arr[i]; n++; }
+        return n > 0 ? sum / n : 0;
+      };
+
+      const intervals = [
+        { startSec: 0, endSec: 60, label: "0 – 1 Min. (Bolus)", phase: mode === 'Ce' ? "Initialbolus (Wirkort-Overshoot)" : "Initialbolus (V1-Füllung)", massPerH: bolusMass * 60, isBolus: true, bolusMass, ceEnd: minuteCe[0], cpEnd: minuteCp[0] },
+        { startSec: 60, endSec: 600, label: "1 – 10 Min.", phase: "Schnelle Umverteilung (V2)", massPerH: avgRange(minuteRates, 1, 10) * 60, ceEnd: minuteCe[9], cpEnd: minuteCp[9] },
+        { startSec: 600, endSec: 1200, label: "10 – 20 Min.", phase: "Umverteilung V2 / V3", massPerH: avgRange(minuteRates, 10, 20) * 60, ceEnd: minuteCe[19], cpEnd: minuteCp[19] },
+        { startSec: 1200, endSec: 1800, label: "20 – 30 Min.", phase: "Abnehmende V2-Sättigung", massPerH: avgRange(minuteRates, 20, 30) * 60, ceEnd: minuteCe[29], cpEnd: minuteCp[29] },
+        { startSec: 1800, endSec: 3600, label: "30 – 60 Min.", phase: "Langsame Sättigung (V3)", massPerH: avgRange(minuteRates, 30, 60) * 60, ceEnd: minuteCe[59], cpEnd: minuteCp[59] },
+        { startSec: 3600, endSec: 7200, label: "60 – 120 Min.", phase: "Späte Erhaltungsphase", massPerH: avgRange(minuteRates, 60, 120) * 60, ceEnd: minuteCe[119], cpEnd: minuteCp[119] },
+        { startSec: 7200, endSec: 999999, label: "> 120 Min.", phase: "Quasi-Steady-State (CL1)", massPerH: avgRange(minuteRates, 120, 180) * 60, ceEnd: minuteCe[179], cpEnd: minuteCp[179] }
+      ];
+
+      return { bolusMass, intervals };
+    }
+
+    function calcTci() {
+      const coh = document.getElementById('tci_cohort')?.value || 'adult';
+      const sex = document.getElementById('tci_sex')?.value || 'w';
+      const ageY = num(document.getElementById('tci_age')?.value);
+      const hCm = num(document.getElementById('tci_height')?.value);
+      const wKg = num(document.getElementById('tci_weight')?.value);
+      const modelId = document.getElementById('tci_model')?.value || 'prop_eleveld';
+      const mode = document.getElementById('tci_mode')?.value || 'Ce';
+      const concSpritze = num(document.getElementById('tci_custom_conc')?.value);
+      const targetConc = num(document.getElementById('tci_target')?.value);
+      const withOpioid = !!document.getElementById('tci_with_opioid')?.checked;
+
+      const chipsEl = document.getElementById('tci_weight_chips');
+      const alertEl = document.getElementById('tci_model_alert');
+      const pkBox = document.getElementById('tci_pk_box');
+      const tbody = document.getElementById('tci_schedule_tbody');
+
+      const valid = !isNaN(ageY) && ageY >= 0 && !isNaN(hCm) && hCm > 40 && !isNaN(wKg) && wKg > 1;
+      if (!valid) {
+        if (chipsEl) chipsEl.innerHTML = "–";
+        document.getElementById('tci_bolus_out').textContent = "–";
+        document.getElementById('tci_peak_note').textContent = "Alter, Größe und Gewicht eingeben";
+        if (pkBox) pkBox.innerHTML = '<div class="res-box"><p>Bitte Alter, Größe und Gewicht eingeben (oder oben ein Referenzprofil wählen).</p></div>';
+        if (tbody) tbody.innerHTML = "";
+        tciScheduleSteps = [];
+        return;
+      }
+
+      const bmi = wKg / Math.pow(hCm / 100, 2);
+      const ffm = computeAlSallamiFFM(sex, ageY, hCm, wKg);
+      const wObj = calcWeights(sex, hCm, wKg);
+      if (chipsEl) {
+        chipsEl.innerHTML = [
+          `<span class="weight-chip weight-chip-tbw">TBW: ${fmt(wKg, 1)} kg</span>`,
+          `<span class="weight-chip weight-chip-lbw">FFM (Al-Sallami): ${fmt(ffm, 1)} kg</span>`,
+          coh === 'adult' ? `<span class="weight-chip weight-chip-ibw">IBW: ${fmt(wObj.ibw, 1)} kg</span>` : '',
+          coh === 'adult' ? `<span class="weight-chip weight-chip-abw">ABW: ${fmt(wObj.abw, 1)} kg</span>` : ''
+        ].filter(Boolean).join("");
+      }
+      document.getElementById('tci_bmi_note').textContent = `BMI: ${fmt(bmi, 1)} kg/m² | FFM: ${fmt(ffm, 1)} kg`;
+
+      const pk = getTciPkParameters(modelId, sex, ageY, hCm, wKg, withOpioid);
+      document.getElementById('tci_ke0_note').textContent = `k_e0 = ${fmt(pk.ke0, 3)} min⁻¹ | Ce50 ≈ ${fmt(pk.ce50, 2)} ${pk.unitConc}`;
+
+      // Warnings for pediatric or morbid obesity on Schnider/Minto
+      const warnings = [];
+      if (ageY < 16 && (modelId === 'prop_schnider' || modelId === 'remi_minto')) {
+        warnings.push("Hinweis: Schnider/Minto sind für Erwachsene validiert. Für Kinder (< 16 J.) bitte das <strong>Eleveld-Allzweckmodell</strong> wählen.");
+      }
+      if (pk.lbmParadox) {
+        warnings.push(`Adipositas-Hinweis (BMI ${fmt(bmi, 1)} kg/m²): Die James-LBM-Formel in ${pk.label} knickt bei ausgeprägter Adipositas ab. Empfehlung: <strong>Eleveld-Allzweckmodell</strong> verwenden.`);
+      }
+      if (warnings.length > 0) {
+        alertEl.style.display = "block";
+        alertEl.innerHTML = warnings.join("<br>");
+      } else {
+        alertEl.style.display = "none";
+      }
+
+      if (isNaN(concSpritze) || concSpritze <= 0 || isNaN(targetConc) || targetConc <= 0) {
+        document.getElementById('tci_bolus_out').textContent = "–";
+        return;
+      }
+
+      const sim = simulateTciStepped(pk, targetConc, mode, concSpritze, wKg);
+      tciScheduleSteps = sim.intervals;
+
+      const bolusMl = sim.bolusMass / concSpritze;
+      const startMaintRateMlH = sim.intervals[1].massPerH / concSpritze;
+      document.getElementById('tci_bolus_out').textContent = `Bolus: ${fmt(sim.bolusMass, 1)} ${pk.unitMass} (${fmt(bolusMl, 1)} ml) → Start-Rate: ${fmt(startMaintRateMlH, 1)} ml/h`;
+      document.getElementById('tci_peak_note').textContent = `${pk.label} | Ziel ${mode} = ${fmt(targetConc, 2)} ${pk.unitConc} | Spritze: ${fmt(concSpritze, 1)} ${pk.unitMass}/ml`;
+
+      const cshtMin = pk.drug === 'remifentanil'
+        ? (3.2 + 0.015 * Math.min(120, 60))
+        : (8.5 + 0.14 * 60 * (bmi > 30 ? 1.15 : 1.0));
+
+      pkBox.innerHTML = `
+        <div class="res-box" style="margin-bottom:8px;">
+          <h4>PK/PD-Modellparameter (${pk.label})</h4>
+          <p><strong>V1:</strong> ${fmt(pk.v1, 2)} L | <strong>V2:</strong> ${fmt(pk.v2, 1)} L | <strong>V3:</strong> ${fmt(pk.v3, 1)} L &nbsp;·&nbsp;
+             <strong>CL1:</strong> ${fmt(pk.cl1, 2)} L/min | <strong>CL2:</strong> ${fmt(pk.cl2, 2)} L/min | <strong>CL3:</strong> ${fmt(pk.cl3, 2)} L/min &nbsp;·&nbsp;
+             <strong>k<sub>e0</sub>:</strong> ${fmt(pk.ke0, 3)} min⁻¹ &nbsp;·&nbsp;
+             <strong>CSHT (nach 60 min):</strong> ca. ${fmt(cshtMin, 1)} min</p>
+        </div>
+      `;
+
+      tbody.innerHTML = sim.intervals.map((step, idx) => {
+        const mlH = step.massPerH / concSpritze;
+        const perKgTxt = pk.drug === 'propofol'
+          ? `${fmt(step.massPerH / wKg, 2)} mg/kg/h`
+          : `${fmt((step.massPerH / 60) / wKg, 3)} µg/kg/min`;
+        const rateCol = step.isBolus
+          ? `<strong>Bolus ${fmt(step.bolusMass, 1)} ${pk.unitMass} (${fmt(step.bolusMass / concSpritze, 1)} ml)</strong>`
+          : `<strong>${fmt(mlH, 1)} ml/h</strong>`;
+        const isCurrent = (tciElapsedSec >= step.startSec && tciElapsedSec < step.endSec);
+        const rowStyle = isCurrent ? ' style="background:#FFFBEB; outline:2px solid #F59E0B;"' : '';
+        return `<tr${rowStyle}>
+          <td><strong>${step.label}</strong>${isCurrent ? ' <span class="badge badge-warn">AKTIV</span>' : ''}</td>
+          <td>${step.phase}</td>
+          <td class="num">${step.isBolus ? fmt(step.bolusMass, 1) + ' ' + pk.unitMass : fmt(step.massPerH, 1) + ' ' + pk.unitMass + '/h'}</td>
+          <td class="num">${perKgTxt}</td>
+          <td class="num" style="color:#1B365D; font-size:1.02em;">${rateCol}</td>
+          <td class="num">Ce ${fmt(step.ceEnd, 2)} / Cp ${fmt(step.cpEnd, 2)} ${pk.unitConc}</td>
+        </tr>`;
+      }).join("");
+
+      checkTciRateTransition(false);
+    }
+
+    function onTciTargetChange() {
+      calcTci();
+      checkTciRateTransition(true);
+    }
+
+    function triggerTciSignal(title, message) {
+      const banner = document.getElementById('tci_rate_banner');
+      const bTitle = document.getElementById('tci_rate_banner_title');
+      const bText = document.getElementById('tci_rate_banner_text');
+      if (bTitle) bTitle.textContent = title;
+      if (bText) bText.textContent = message;
+      if (banner) {
+        banner.style.display = "block";
+        banner.classList.remove('timer-alert-flash');
+        void banner.offsetWidth;
+        banner.classList.add('timer-alert-flash');
+      }
+      const soundOn = document.getElementById('tci_sound_on')?.checked;
+      if (soundOn) {
+        if (typeof unlockAudioOnGesture === 'function') unlockAudioOnGesture();
+        if (typeof playEmergTone === 'function') playEmergTone(false);
+      }
+    }
+
+    function testTciRateAlert(btn) {
+      triggerTciSignal("🔔 TCI-Ratenwechsel-Signal (Test):", "Akustischer Hinweis & optisches Blink-Signal bei Anpassung der Infusionsrate aktiv.");
+      if (btn) notifyAction(btn, "TCI-Signal ausgelöst");
+    }
+
+    function checkTciRateTransition(forceTargetAlert) {
+      if (!tciScheduleSteps || tciScheduleSteps.length === 0) return;
+      const concSpritze = num(document.getElementById('tci_custom_conc')?.value) || 10;
+      let idx = tciScheduleSteps.findIndex(s => tciElapsedSec >= s.startSec && tciElapsedSec < s.endSec);
+      if (idx === -1) idx = tciScheduleSteps.length - 1;
+      const step = tciScheduleSteps[idx];
+      const mlH = step.massPerH / concSpritze;
+      const sig = `${idx}:${fmt(mlH, 1)}:${fmt(step.bolusMass || 0, 1)}`;
+
+      if (forceTargetAlert && tciLastRateSignature && sig !== tciLastRateSignature) {
+        const msg = step.isBolus
+          ? `Neues Ziel: Bolus ${fmt(step.bolusMass / concSpritze, 1)} ml, danach ${fmt(tciScheduleSteps[1].massPerH / concSpritze, 1)} ml/h`
+          : `Neue Ziel-Laufrate im Intervall ${step.label}: ${fmt(mlH, 1)} ml/h`;
+        triggerTciSignal("🔔 TCI-Zielwert / Infusionsrate angepasst:", msg);
+      } else if (tciTimerInterval && tciLastStepIdx !== -1 && idx !== tciLastStepIdx) {
+        const msg = `Übergang in ${step.label} (${step.phase}): Perfusor auf ${fmt(mlH, 1)} ml/h anpassen.`;
+        triggerTciSignal("🔔 TCI-Ratenwechsel:", msg);
+      }
+
+      tciLastStepIdx = idx;
+      tciLastRateSignature = sig;
+    }
+
+    function updateTciTimerDisplay() {
+      const statusEl = document.getElementById('tci_timer_status');
+      if (!statusEl) return;
+      const mm = String(Math.floor(tciElapsedSec / 60)).padStart(2, '0');
+      const ss = String(tciElapsedSec % 60).padStart(2, '0');
+      if (!tciScheduleSteps || tciScheduleSteps.length === 0) {
+        statusEl.textContent = `Timer ${tciTimerInterval ? 'läuft' : 'gestoppt'} (${mm}:${ss})`;
+        return;
+      }
+      const concSpritze = num(document.getElementById('tci_custom_conc')?.value) || 10;
+      let idx = tciScheduleSteps.findIndex(s => tciElapsedSec >= s.startSec && tciElapsedSec < s.endSec);
+      if (idx === -1) idx = tciScheduleSteps.length - 1;
+      const step = tciScheduleSteps[idx];
+      const mlH = step.massPerH / concSpritze;
+      const nextStep = tciScheduleSteps[idx + 1];
+      const nextTxt = nextStep ? ` · Nächster Wechsel bei ${Math.round(nextStep.startSec / 60)} Min.` : '';
+      statusEl.textContent = `${tciTimerInterval ? '▶ Läuft' : '⏸ Pausiert'} (${mm}:${ss}) | Aktuell ${step.label}: ${step.isBolus ? 'Bolus' : fmt(mlH, 1) + ' ml/h'}${nextTxt}`;
+    }
+
+    function startTciTimer() {
+      if (typeof unlockAudioOnGesture === 'function') unlockAudioOnGesture();
+      if (tciTimerInterval) return;
+      if (!tciScheduleSteps || tciScheduleSteps.length === 0) calcTci();
+      tciTimerInterval = setInterval(() => {
+        tciElapsedSec += 1;
+        checkTciRateTransition(false);
+        updateTciTimerDisplay();
+        if (tciElapsedSec % 60 === 0) calcTci();
+      }, 1000);
+      updateTciTimerDisplay();
+    }
+
+    function pauseTciTimer() {
+      if (tciTimerInterval) {
+        clearInterval(tciTimerInterval);
+        tciTimerInterval = null;
+      }
+      updateTciTimerDisplay();
+    }
+
+    function resetTciTimer() {
+      pauseTciTimer();
+      tciElapsedSec = 0;
+      tciLastStepIdx = -1;
+      document.getElementById('tci_rate_banner').style.display = "none";
+      calcTci();
+      updateTciTimerDisplay();
+    }
+
+    function advanceTciStep() {
+      if (!tciScheduleSteps || tciScheduleSteps.length === 0) calcTci();
+      if (!tciScheduleSteps || tciScheduleSteps.length === 0) return;
+      let idx = tciScheduleSteps.findIndex(s => tciElapsedSec >= s.startSec && tciElapsedSec < s.endSec);
+      if (idx === -1) idx = tciScheduleSteps.length - 1;
+      const nextIdx = Math.min(tciScheduleSteps.length - 1, idx + 1);
+      tciElapsedSec = tciScheduleSteps[nextIdx].startSec;
+      const concSpritze = num(document.getElementById('tci_custom_conc')?.value) || 10;
+      const step = tciScheduleSteps[nextIdx];
+      const mlH = step.massPerH / concSpritze;
+      triggerTciSignal("🔔 TCI-Ratenwechsel:", `Intervall ${step.label} (${step.phase}): Perfusor auf ${fmt(mlH, 1)} ml/h stellen.`);
+      tciLastStepIdx = nextIdx;
+      calcTci();
+      updateTciTimerDisplay();
+    }
+
 try { if (typeof calcPerf !== 'undefined') window.calcPerf = calcPerf; } catch(e) {}
 try { if (typeof calcRenal !== 'undefined') window.calcRenal = calcRenal; } catch(e) {}
 try { if (typeof calcVent !== 'undefined') window.calcVent = calcVent; } catch(e) {}
