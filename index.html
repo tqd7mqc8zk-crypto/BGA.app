@@ -1518,7 +1518,8 @@ body.theme-dark input[readonly],body.theme-dark input:disabled{background:#1E293
     /* Safe-Area: nur den tatsächlich vom Betriebssystem gelieferten Wert verwenden.
        Keine geschätzten 47–62 px und keine zusätzlichen Pseudo-Element-Streifen. */
     @media (max-width: 900px), (pointer: coarse) {
-      header { padding-top: calc(6px + env(safe-area-inset-top, 0px)) !important; }
+      /* Safe-Area plus kleiner Grundabstand; --sat wird nur als iOS-PWA-Fallback gesetzt. */
+      header { padding-top: calc(6px + max(env(safe-area-inset-top, 0px), var(--sat, 0px))) !important; }
       body, html { background: #fef2f2 !important; padding-bottom: 0 !important; }
       #app-scroll { padding-bottom: 0 !important; }
       .app-footer-safe { margin-bottom: 0 !important; }
@@ -3366,54 +3367,59 @@ window.calcPap = calcPap;
     function refreshTabsMoreMenu() {
       const menu = document.getElementById('tabs_more_menu');
       const tabs = document.getElementById('main_tabs');
+      const wrap = document.querySelector('.tabs-wrap');
       const more = document.querySelector('.tabs-more');
       const moreBtn = document.getElementById('tabs_more_btn');
-      if (!menu || !tabs || !more || !moreBtn) return;
+      if (!menu || !tabs || !wrap || !more || !moreBtn) return;
 
       const all = Array.from(tabs.querySelectorAll('.tab-btn'));
       const inDomain = all.filter(b => isTabInDomain(b, currentDomainView));
-      const active = inDomain.find(b => b.classList.contains('active'));
-      const primary = inDomain.filter(b => (b.getAttribute('data-priority') || 'primary') === 'primary');
-      const secondary = inDomain.filter(b => (b.getAttribute('data-priority') || 'primary') !== 'primary');
       const emergencyTab = all.find(b => b.getAttribute('data-tab') === 'notfall');
-      const visible = new Set();
-      // Alle Tabs bleiben in der horizontal scrollbaren Leiste – auf Touchgeräten
-      // per Wischgeste, am Desktop zusätzlich per Mausziehen/Trackpad.
-      all.forEach(b => { b.style.display = inDomain.includes(b) ? '' : 'none'; });
-      inDomain.forEach(b => visible.add(b));
-      const hiddenItems = [];
-      // Das Dropdown bleibt als Schnellnavigation verfügbar und enthält alle
-      // Tabs außer Notfall, der dauerhaft direkt in der Leiste sichtbar bleibt.
-      const menuItems = inDomain.filter(b => b !== emergencyTab)
-        .sort((a, b) => all.indexOf(a) - all.indexOf(b));
-      menu.innerHTML = '';
-      menuItems.forEach(b => {
-        const item = document.createElement('button');
-        item.type = 'button';
-        item.textContent = b.textContent.trim();
-        item.setAttribute('data-tab', b.getAttribute('data-tab'));
-        item.setAttribute('role', 'menuitem');
-        if (b.classList.contains('active')) item.classList.add('active');
-        item.onclick = function() {
-          switchTab(b.getAttribute('data-tab'), b);
-          closeTabsMore();
-        };
-        menu.appendChild(item);
-      });
 
-      all.forEach(b => {
-        const show = visible.has(b);
-        b.style.display = show ? '' : 'none';
-        b.classList.toggle('tab-btn-promoted', show && b.getAttribute('data-priority') !== 'primary');
-      });
-      moreBtn.style.display = ''; // Mehr bleibt als kompakter Pfeil dauerhaft sichtbar.
-      if (tabsUserNavigated && !isSmallTouch && active && active.style.display !== 'none') {
-        const left = active.offsetLeft;
-        const right = left + active.offsetWidth;
-        if (right > tabs.scrollLeft + tabs.clientWidth) tabs.scrollLeft = right - tabs.clientWidth;
-        else if (left < tabs.scrollLeft) tabs.scrollLeft = left;
+      // Alle Tabs bleiben in der horizontal scrollbaren Leiste. Der Pfeil erscheint
+      // ausschließlich dann, wenn die natürliche Gesamtbreite nicht in die Leiste passt.
+      all.forEach(b => { b.style.display = inDomain.includes(b) ? '' : 'none'; });
+      const totalWidth = inDomain.reduce((sum, b) => sum + b.getBoundingClientRect().width, 0);
+      const moreWidth = moreBtn.getBoundingClientRect().width || 40;
+      const needsOverflowMenu = totalWidth > Math.max(0, wrap.clientWidth - moreWidth) + 2;
+      more.style.display = needsOverflowMenu ? 'flex' : 'none';
+      moreBtn.style.display = needsOverflowMenu ? '' : 'none';
+
+      // Das Dropdown dient als Schnellnavigation; der Notfall-Tab bleibt ausschließlich
+      // als dauerhaft erster Tab in der Leiste und wird nicht doppelt angeboten.
+      menu.innerHTML = '';
+      if (needsOverflowMenu) {
+        inDomain.filter(b => b !== emergencyTab).forEach(b => {
+          const item = document.createElement('button');
+          item.type = 'button';
+          item.textContent = b.textContent.trim();
+          item.setAttribute('data-tab', b.getAttribute('data-tab'));
+          item.setAttribute('role', 'menuitem');
+          if (b.classList.contains('active')) item.classList.add('active');
+          item.onclick = function() {
+            switchTab(b.getAttribute('data-tab'), b);
+            closeTabsMore();
+          };
+          menu.appendChild(item);
+        });
+      } else {
+        closeTabsMore();
       }
-      if (!hiddenItems.length) closeTabsMore();
+
+      if (tabsUserNavigated && activeTabIsInDomain()) {
+        const active = inDomain.find(b => b.classList.contains('active'));
+        if (active) {
+          const left = active.offsetLeft;
+          const right = left + active.offsetWidth;
+          if (right > tabs.scrollLeft + tabs.clientWidth) tabs.scrollLeft = right - tabs.clientWidth;
+          else if (left < tabs.scrollLeft) tabs.scrollLeft = left;
+        }
+      }
+    }
+
+    function activeTabIsInDomain() {
+      const active = document.querySelector('#main_tabs .tab-btn.active');
+      return !!active && isTabInDomain(active, currentDomainView);
     }
 
     let tabsResizeObserver = null;
@@ -8162,11 +8168,14 @@ try { if (typeof weightPinnedKey !== 'undefined') window.weightPinnedKey = weigh
     document.body.appendChild(probe);
     var sat=parseFloat(getComputedStyle(probe).paddingTop)||0; probe.parentNode.removeChild(probe);
     var standalone=(window.navigator.standalone===true)||(window.matchMedia&&matchMedia('(display-mode: standalone)').matches);
-    var ua=navigator.userAgent, inApp=!/Safari\//.test(ua); /* eingebettete WebView (IPA) hat kein "Safari/" im User-Agent */
-    var hmax=Math.max(screen.width,screen.height);
-    var portrait=(window.innerHeight>=window.innerWidth);
-    /* Keine Gerätehöhe-Schätzung: sie erzeugte auf manchen iPhones einen übergroßen Kopf-Abstand. */
-    document.documentElement.style.setProperty('--sat', sat + 'px');
+    var ua=navigator.userAgent;
+    var isIOS=/iPhone|iPad|iPod/.test(ua) || (navigator.platform==='MacIntel' && navigator.maxTouchPoints>1);
+    /* Im normalen Safari-Fenster beginnt der Viewport bereits unterhalb der Notch.
+       Nur eine iOS-PWA/WebView ohne gelieferten CSS-Safe-Area-Wert erhält einen moderaten Fallback. */
+    var safeTop = sat;
+    if (isIOS && standalone && safeTop < 20) safeTop = 44;
+    if (safeTop > 0) document.documentElement.style.setProperty('--sat', safeTop + 'px');
+    else document.documentElement.style.removeProperty('--sat');
     function pad(){document.body.style.paddingTop=(getComputedStyle(bar).position==='fixed')?bar.offsetHeight+'px':'';}
     pad();
     if(window.ResizeObserver){new ResizeObserver(pad).observe(bar);}
