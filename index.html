@@ -650,7 +650,8 @@ input, textarea, select, [contenteditable="true"] {
 
     /* Tabs + Mehr-Menü */
     .tabs-wrap { display: flex; align-items: stretch; background: var(--navy-med); border-bottom: 2px solid var(--navy-dark); }
-    .tabs-wrap .tabs { flex: 1; min-width: 0; border-bottom: none; }
+    .tabs-wrap .tabs { flex: 1 1 auto; min-width: 0; min-height: 44px; border-bottom: none; overflow: hidden; }
+    .tabs-wrap .tabs .tab-btn { flex: 0 0 auto; max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
     .tabs-more { position: relative; flex: 0 0 auto; display: flex; align-items: stretch; }
     .tabs-more-btn {
       min-height: 44px; padding: 10px 14px; border: none; background: transparent;
@@ -671,7 +672,7 @@ input, textarea, select, [contenteditable="true"] {
       font-size: 0.9rem; border-bottom: 1px solid #EDF2F7; cursor: pointer;
     }
     .tabs-more-menu button:hover, .tabs-more-menu button.active { background: #EBF8FF; color: #1B365D; }
-    .tab-btn[data-priority="secondary"] { display: none !important; }
+    /* Sichtbarkeit sekundärer Tabs wird dynamisch durch refreshTabsMoreMenu gesteuert. */
 
     /* Sticky ALS quick start on Notfall */
     .als-sticky-cta {
@@ -3328,43 +3329,97 @@ window.calcPap = calcPap;
 
     function refreshTabsMoreMenu() {
       const menu = document.getElementById('tabs_more_menu');
-      if (!menu) return;
-      menu.innerHTML = '';
-      const tabBtns = Array.from(document.querySelectorAll('#main_tabs .tab-btn'));
-      tabBtns.forEach(b => {
-        const d = b.getAttribute('data-domain') || 'all';
-        const prio = b.getAttribute('data-priority') || 'primary';
-        const inDomain = isTabInDomain(b, currentDomainView);
-        // Primary tabs: show in bar if in domain; secondary always only via Mehr when in domain
-        if (prio === 'primary') {
-          b.style.display = inDomain ? '' : 'none';
-          b.classList.remove('tab-btn-promoted');
-        } else {
-          const isActive = b.classList.contains('active');
-          // Aktiven Neben-Tab in der Leiste zeigen, damit erkennbar bleibt welcher Tab offen ist
-          if (inDomain && isActive) {
-            b.style.display = '';
-            b.classList.add('tab-btn-promoted');
-          } else {
-            b.style.display = 'none';
-            b.classList.remove('tab-btn-promoted');
-          }
-          if (!inDomain) return;
-          const item = document.createElement('button');
-          item.type = 'button';
-          item.textContent = b.textContent.trim();
-          item.setAttribute('data-tab', b.getAttribute('data-tab'));
-          if (isActive) item.classList.add('active');
-          item.onclick = function() {
-            switchTab(b.getAttribute('data-tab'), b);
-            closeTabsMore();
-          };
-          menu.appendChild(item);
+      const tabs = document.getElementById('main_tabs');
+      const more = document.querySelector('.tabs-more');
+      const moreBtn = document.getElementById('tabs_more_btn');
+      if (!menu || !tabs || !more || !moreBtn) return;
+
+      const all = Array.from(tabs.querySelectorAll('.tab-btn'));
+      const inDomain = all.filter(b => isTabInDomain(b, currentDomainView));
+      const active = inDomain.find(b => b.classList.contains('active'));
+      const primary = inDomain.filter(b => (b.getAttribute('data-priority') || 'primary') === 'primary');
+      const secondary = inDomain.filter(b => (b.getAttribute('data-priority') || 'primary') !== 'primary' && b !== active);
+      const candidates = primary.slice();
+      if (active && !candidates.includes(active)) candidates.push(active);
+
+      // Measure intrinsic tab widths independently of the current flex layout.
+      const measure = document.createElement('div');
+      measure.setAttribute('aria-hidden', 'true');
+      measure.style.cssText = 'position:absolute;left:-10000px;top:-10000px;visibility:hidden;display:flex;width:max-content;white-space:nowrap;';
+      const widths = new Map();
+      candidates.forEach(b => {
+        const clone = b.cloneNode(true);
+        clone.style.cssText += ';display:inline-flex;position:static;flex:0 0 auto;width:max-content;max-width:none;';
+        measure.appendChild(clone);
+        widths.set(b, clone);
+      });
+      document.body.appendChild(measure);
+      const measuredWidths = new Map();
+      widths.forEach((clone, original) => measuredWidths.set(original, Math.ceil(clone.getBoundingClientRect().width)));
+      measure.remove();
+
+      // Reserve space for Mehr whenever there are secondary or overflowing tabs.
+      const hasSecondary = secondary.length > 0;
+      moreBtn.style.display = hasSecondary ? '' : 'none';
+      const moreWidth = hasSecondary ? Math.ceil(more.getBoundingClientRect().width) : 0;
+      const available = Math.max(0, tabs.parentElement.clientWidth - moreWidth);
+      const ordered = candidates.slice().sort((a, b) => all.indexOf(a) - all.indexOf(b));
+      const visible = new Set();
+      let used = 0;
+
+      // Keep the selected tab visible first, then fill remaining space in source order.
+      const priorityOrder = active ? [active, ...ordered.filter(b => b !== active)] : ordered;
+      priorityOrder.forEach(b => {
+        const w = measuredWidths.get(b) || b.scrollWidth || 0;
+        if (visible.size === 0 && b === active) {
+          visible.add(b); used += w;
+        } else if (used + w <= available) {
+          visible.add(b); used += w;
         }
       });
-      const moreBtn = document.getElementById('tabs_more_btn');
-      if (moreBtn) moreBtn.style.display = menu.children.length ? '' : 'none';
+
+      const overflow = candidates.filter(b => !visible.has(b));
+      const hiddenItems = [...overflow, ...secondary].sort((a, b) => all.indexOf(a) - all.indexOf(b));
+      menu.innerHTML = '';
+      hiddenItems.forEach(b => {
+        const item = document.createElement('button');
+        item.type = 'button';
+        item.textContent = b.textContent.trim();
+        item.setAttribute('data-tab', b.getAttribute('data-tab'));
+        item.setAttribute('role', 'menuitem');
+        if (b.classList.contains('active')) item.classList.add('active');
+        item.onclick = function() {
+          switchTab(b.getAttribute('data-tab'), b);
+          closeTabsMore();
+        };
+        menu.appendChild(item);
+      });
+
+      all.forEach(b => {
+        const show = visible.has(b);
+        b.style.display = show ? '' : 'none';
+        b.classList.toggle('tab-btn-promoted', show && b.getAttribute('data-priority') !== 'primary');
+      });
+      moreBtn.style.display = hiddenItems.length ? '' : 'none';
+      if (!hiddenItems.length) closeTabsMore();
     }
+
+    let tabsResizeObserver = null;
+    let tabsRefreshFrame = 0;
+    function scheduleTabsRefresh() {
+      if (tabsRefreshFrame) cancelAnimationFrame(tabsRefreshFrame);
+      tabsRefreshFrame = requestAnimationFrame(() => {
+        tabsRefreshFrame = 0;
+        refreshTabsMoreMenu();
+      });
+    }
+    if (typeof ResizeObserver !== 'undefined') {
+      tabsResizeObserver = new ResizeObserver(scheduleTabsRefresh);
+      const tabsWrapForObserver = document.querySelector('.tabs-wrap');
+      if (tabsWrapForObserver) tabsResizeObserver.observe(tabsWrapForObserver);
+    }
+    window.addEventListener('resize', scheduleTabsRefresh, { passive: true });
+    window.addEventListener('orientationchange', scheduleTabsRefresh, { passive: true });
 
     function toggleTabsMore(ev) {
       if (ev) ev.stopPropagation();
