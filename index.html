@@ -1527,7 +1527,7 @@ body.theme-dark input[readonly],body.theme-dark input:disabled{background:#1E293
 <div class="tabs-wrap">
   <div class="tabs" id="main_tabs">
     <button class="tab-btn tab-btn-notfall" data-tab="notfall" data-domain="all" data-priority="primary" onclick="switchTab('notfall', this)">Notfall (ALS / MH / LAST)</button>
-    <button class="tab-btn active" data-tab="meds" data-domain="ana" data-priority="primary" onclick="switchTab('meds', this)">Anästhesie-Dosierung</button>
+    <button class="tab-btn active" data-tab="meds" data-domain="ana" data-priority="primary" onclick="switchTab('meds', this)">Dosierung</button>
     <button class="tab-btn" data-tab="perf" data-domain="ana" data-priority="primary" onclick="switchTab('perf', this)">Perfusoren</button>
     <button class="tab-btn" data-tab="tci" data-domain="ana" data-priority="primary" onclick="switchTab('tci', this)">TCI</button>
     <button class="tab-btn" data-tab="ped" data-domain="ana" data-priority="primary" onclick="switchTab('ped', this)">Kinder</button>
@@ -3368,10 +3368,16 @@ window.calcPap = calcPap;
       let used = 0;
 
       // Keep the selected tab visible first, then fill remaining space in source order.
-      const priorityOrder = active ? [active, ...ordered.filter(b => b !== active)] : ordered;
+      const emergencyTab = all.find(b => b.getAttribute('data-tab') === 'notfall');
+      const priorityOrder = [
+        ...(emergencyTab && candidates.includes(emergencyTab) ? [emergencyTab] : []),
+        ...(active && active !== emergencyTab ? [active] : []),
+        ...ordered.filter(b => b !== active && b !== emergencyTab)
+      ];
       priorityOrder.forEach(b => {
         const w = measuredWidths.get(b) || b.scrollWidth || 0;
-        if (visible.size === 0 && b === active) {
+        // Notfall bleibt unabhängig von der verfügbaren Breite immer direkt sichtbar.
+        if (b === emergencyTab || (visible.size === 0 && b === active)) {
           visible.add(b); used += w;
         } else if (used + w <= available) {
           visible.add(b); used += w;
@@ -7976,7 +7982,7 @@ try { if (typeof weightPinnedKey !== 'undefined') window.weightPinnedKey = weigh
 
 
   <div id="status_toast" class="status-toast" role="status" aria-live="polite"></div>
-  <div class="ip-notice-banner" role="note">© Urheber &amp; Konzept: Peter Siebrecht · Geschützte interne Ausgabe · Unbefugte Weitergabe, Vervielfältigung, private Nutzung oder Modifikation untersagt</div>
+  <div class="ip-notice-banner" role="note">© Urheber &amp; Konzept: Peter Siebrecht ·<wbr> Geschützte interne Ausgabe ·<wbr> Unbefugte Weitergabe, Vervielfältigung, private Nutzung oder Modifikation untersagt</div>
 <div id="bga_global_flyover" role="tooltip"></div>
 <script>
 (function initBgaFlyovers() {
