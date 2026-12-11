@@ -202,6 +202,22 @@
     .res-box h4 { margin: 0 0 4px; color: var(--navy-dark); font-size: 0.92rem; text-transform: none; }
     .res-box p { margin: 0; font-size: 0.86rem; line-height: 1.42; }
     .dose-table th, .dose-table td { text-align: left; vertical-align: top; padding: 7px 8px; }
+
+    /* Tabellen auf schmalen Displays horizontal wischbar halten, statt Inhalte abzuschneiden. */
+    .table-scroll-x {
+      display: block; width: 100%; max-width: 100%; overflow-x: auto; overflow-y: hidden;
+      -webkit-overflow-scrolling: touch; overscroll-behavior-x: contain;
+      touch-action: pan-x pan-y; scrollbar-width: thin;
+    }
+    .table-scroll-x > table { width: 100%; }
+    #tab-abx .table-scroll-x > .dose-table { min-width: 520px; }
+    #tab-pap .table-scroll-x > .dose-table { min-width: 620px; }
+    @media (max-width: 700px) {
+      #tab-abx .abx-card-body { min-width: 0; overflow: hidden; }
+      #tab-pap .card-body { min-width: 0; }
+      #tab-abx .table-scroll-x > .dose-table { min-width: 500px; }
+      #tab-pap .table-scroll-x > .dose-table { min-width: 590px; }
+    }
     .dose-table td.num { text-align: right; font-weight: 700; color: var(--navy-dark); white-space: nowrap; }
 
     .abx-banner {
@@ -3251,7 +3267,7 @@ body.theme-dark input[readonly],body.theme-dark input:disabled{background:#1E293
 <span class="note">Hebt nur die Alternativzeilen („Penicillinallergie: …“) hervor</span>
 </div>
 <div class="form-row"><label for="pap_kg">Körpergewicht (kg)</label><input type="text" inputmode="decimal" pattern="[0-9.,]*" id="pap_kg" enterkeyhint="done" oninput="syncPatientFrom('pap_kg'); calcPap()"></div><div class="res-box" id="pap_out">Gewicht eingeben für Dosisanpassung.</div>
-<table class="dose-table"><tbody><tr><th>Allgemein-/Viszeral: Kolorektal, Appendektomie</th><td><strong>Cefuroxim 1,5 g + Metronidazol 500 mg</strong><br><span class="note">Penicillinallergie: Ciprofloxacin + Metronidazol</span></td></tr><tr><th>Ösophagus; Magen mit Eröffnung</th><td><strong>Cefuroxim + Metronidazol</strong><br><span class="note">Penicillinallergie: Levofloxacin + Metronidazol</span></td></tr><tr><th>Cholezystektomie, Leber, Gallenwege</th><td><strong>Cefuroxim ± Metronidazol</strong><br><span class="note">Penicillinallergie: Levofloxacin ± Metronidazol</span></td></tr><tr><th>Whipple; Gallengangsstent/Cholangitis</th><td><strong>Piperacillin/Tazobactam 4,5 g</strong><br><span class="note">Penicillinallergie: Levofloxacin + Metronidazol</span></td></tr><tr><th>Hernie mit Netz (ohne Netz: keine PAP)</th><td><strong>Cefazolin 2 g</strong><br><span class="note">Penicillinallergie: Ciprofloxacin</span></td></tr><tr><th>Orthopädie/Unfall: Endoprothese (Einmalgabe)</th><td><strong>Cefazolin 2 g</strong><br><span class="note">Penicillinallergie: Vancomycin oder Clindamycin*</span></td></tr><tr><th>Geschlossene Fraktur</th><td><strong>Cefazolin / Cefuroxim</strong><br><span class="note">Penicillinallergie: Clindamycin* oder Vancomycin, + Gentamicin</span></td></tr><tr><th>Offene Fraktur Gustilo III (72 h)</th><td><strong>Piperacillin/Tazobactam alle 8 h</strong><br><span class="note">Penicillinallergie: Clindamycin* oder Vancomycin, + Gentamicin</span></td></tr><tr><th>Neuro/Wirbelsäule: Kraniotomie</th><td><strong>Cefazolin / Cefuroxim</strong><br><span class="note">Penicillinallergie: Vancomycin</span></td></tr><tr><th>Lendenwirbelsäule</th><td><strong>Cefuroxim</strong><br><span class="note">Penicillinallergie: Vancomycin</span></td></tr><tr><th>Herz/Thorax: Sternotomie, Klappe, Bypass (24 h)</th><td><strong>Cefazolin / Cefuroxim alle 8 h</strong><br><span class="note">Penicillinallergie: Clindamycin* alle 8 h oder Vancomycin alle 12 h</span></td></tr><tr><th>Lungenresektion</th><td><strong>Cefuroxim</strong><br><span class="note">Penicillinallergie: Moxifloxacin</span></td></tr><tr><th>Gyn/Geburt: Sectio (vor Schnitt)</th><td><strong>Cefazolin 2 g</strong><br><span class="note">Penicillinallergie: Clindamycin*, ggf. + Gentamicin</span></td></tr><tr><th>Hysterektomie</th><td><strong>Cefuroxim</strong><br><span class="note">Penicillinallergie: Clindamycin* oder Vancomycin, + Gentamicin</span></td></tr><tr><th>Urologie: TURP, radikale Operationen</th><td><strong>Cefuroxim</strong><br><span class="note">Penicillinallergie: Gentamicin / Amikacin</span></td></tr></tbody></table>
+<div class="table-scroll-x" role="region" aria-label="PAP-Tabelle – horizontal wischbar" tabindex="0"><table class="dose-table"><tbody><tr><th>Allgemein-/Viszeral: Kolorektal, Appendektomie</th><td><strong>Cefuroxim 1,5 g + Metronidazol 500 mg</strong><br><span class="note">Penicillinallergie: Ciprofloxacin + Metronidazol</span></td></tr><tr><th>Ösophagus; Magen mit Eröffnung</th><td><strong>Cefuroxim + Metronidazol</strong><br><span class="note">Penicillinallergie: Levofloxacin + Metronidazol</span></td></tr><tr><th>Cholezystektomie, Leber, Gallenwege</th><td><strong>Cefuroxim ± Metronidazol</strong><br><span class="note">Penicillinallergie: Levofloxacin ± Metronidazol</span></td></tr><tr><th>Whipple; Gallengangsstent/Cholangitis</th><td><strong>Piperacillin/Tazobactam 4,5 g</strong><br><span class="note">Penicillinallergie: Levofloxacin + Metronidazol</span></td></tr><tr><th>Hernie mit Netz (ohne Netz: keine PAP)</th><td><strong>Cefazolin 2 g</strong><br><span class="note">Penicillinallergie: Ciprofloxacin</span></td></tr><tr><th>Orthopädie/Unfall: Endoprothese (Einmalgabe)</th><td><strong>Cefazolin 2 g</strong><br><span class="note">Penicillinallergie: Vancomycin oder Clindamycin*</span></td></tr><tr><th>Geschlossene Fraktur</th><td><strong>Cefazolin / Cefuroxim</strong><br><span class="note">Penicillinallergie: Clindamycin* oder Vancomycin, + Gentamicin</span></td></tr><tr><th>Offene Fraktur Gustilo III (72 h)</th><td><strong>Piperacillin/Tazobactam alle 8 h</strong><br><span class="note">Penicillinallergie: Clindamycin* oder Vancomycin, + Gentamicin</span></td></tr><tr><th>Neuro/Wirbelsäule: Kraniotomie</th><td><strong>Cefazolin / Cefuroxim</strong><br><span class="note">Penicillinallergie: Vancomycin</span></td></tr><tr><th>Lendenwirbelsäule</th><td><strong>Cefuroxim</strong><br><span class="note">Penicillinallergie: Vancomycin</span></td></tr><tr><th>Herz/Thorax: Sternotomie, Klappe, Bypass (24 h)</th><td><strong>Cefazolin / Cefuroxim alle 8 h</strong><br><span class="note">Penicillinallergie: Clindamycin* alle 8 h oder Vancomycin alle 12 h</span></td></tr><tr><th>Lungenresektion</th><td><strong>Cefuroxim</strong><br><span class="note">Penicillinallergie: Moxifloxacin</span></td></tr><tr><th>Gyn/Geburt: Sectio (vor Schnitt)</th><td><strong>Cefazolin 2 g</strong><br><span class="note">Penicillinallergie: Clindamycin*, ggf. + Gentamicin</span></td></tr><tr><th>Hysterektomie</th><td><strong>Cefuroxim</strong><br><span class="note">Penicillinallergie: Clindamycin* oder Vancomycin, + Gentamicin</span></td></tr><tr><th>Urologie: TURP, radikale Operationen</th><td><strong>Cefuroxim</strong><br><span class="note">Penicillinallergie: Gentamicin / Amikacin</span></td></tr></tbody></table></div>
 <p class="note">Auswahl häufiger Eingriffe. * Clindamycin nur bei bekannter Empfindlichkeit/Resistenzlage. MRSA-Besiedlung: Standard-PAP + Vancomycin.</p>
 <h4>Wiederholungsdosis (GFR &gt; 50)</h4><p>Cefazolin/Cefuroxim 3–4 h · Ampicillin/Sulbactam, Pip/Taz 2 h · Meropenem 2–3 h · Clindamycin 6 h · Metronidazol, Vancomycin 8 h. Zusätzlich bei Blutverlust &gt; 1,5 l.</p>
 <div id="pap_sources" class="note" style="margin:12px 0 8px; font-style:normal; line-height:1.5;">
@@ -5901,7 +5917,7 @@ window.calcPap = calcPap;
   },
   {
     "indication": "CMV-Reaktivierung / CMV-Erkrankung (Risikopatienten)",
-    "group": "Bakteriämie & Sepsis",
+    "group": "Sepsis & Bakteriämie",
     "empirical": "Ganciclovir i.v. nach Fachinfo und Viral load; Induktion vs. Erhaltung unterscheiden.",
     "allergy": "Myelotoxizität beachten; Alternativen (z. B. Foscarnet, Cidofovir) nur Spezial – Infektiologie.",
     "duration": "Nach Virologie und Klinik",
@@ -6053,7 +6069,7 @@ window.calcPap = calcPap;
               ${abxIndicationHtml(item.name)}
               ${metaInfo}
               ${cave}
-              <table class="dose-table"><tbody>${rows}</tbody></table>
+              <div class="table-scroll-x" role="region" aria-label="Dosierung nach Nierenfunktion – horizontal wischbar" tabindex="0"><table class="dose-table"><tbody>${rows}</tbody></table></div>
             </div>
           </div>`;
       }).join('');
