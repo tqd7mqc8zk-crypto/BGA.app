@@ -654,6 +654,10 @@ input, textarea, select, [contenteditable="true"] {
     .tabs-wrap { display: flex; align-items: stretch; background: var(--navy-med); border-bottom: 2px solid var(--navy-dark); }
     .tabs-wrap .tabs { flex: 1 1 auto; min-width: 0; min-height: 44px; border-bottom: none; overflow-x: auto; overflow-y: hidden; -webkit-overflow-scrolling: touch; scrollbar-width: none; touch-action: pan-x; overscroll-behavior-x: contain; }
     .tabs-wrap .tabs::-webkit-scrollbar { display: none; }
+    @media (hover: hover) and (pointer: fine) {
+      .tabs-wrap .tabs { cursor: grab; }
+      .tabs-wrap .tabs.mouse-swiping { cursor: grabbing; user-select: none; }
+    }
     .tabs-wrap .tabs .tab-btn { flex: 0 0 auto; max-width: none; overflow: visible; text-overflow: clip; }
     .tabs-more { position: relative; flex: 0 0 auto; display: flex; align-items: stretch; }
     .tabs-more-btn {
@@ -1511,27 +1515,27 @@ body.theme-dark .indik-title,body.theme-dark .indik-meta strong,body.theme-dark 
 body.theme-dark .pph-dose-title,body.theme-dark .abx-alpha-btn:not(.active){color:#F1F5F9 !important;-webkit-text-fill-color:#F1F5F9 !important}
 body.theme-dark input[readonly],body.theme-dark input:disabled{background:#1E293B !important;opacity:1 !important}
 
-    /* Feinanpassung iPhone: Safe-Area nur einmal berücksichtigen, kein zusätzlicher Leerraum. */
-    @media (max-width: 900px) {
-      header { padding-top: max(0px, var(--sat, env(safe-area-inset-top, 0px))) !important; }
-      body::before { height: var(--sat, env(safe-area-inset-top, 0px)); }
+    /* Safe-Area: nur den tatsächlich vom Betriebssystem gelieferten Wert verwenden.
+       Keine geschätzten 47–62 px und keine zusätzlichen Pseudo-Element-Streifen. */
+    @media (max-width: 900px), (pointer: coarse) {
+      header { padding-top: calc(6px + env(safe-area-inset-top, 0px)) !important; }
+      body, html { background: #fef2f2 !important; padding-bottom: 0 !important; }
       #app-scroll { padding-bottom: 0 !important; }
-      body { padding-bottom: 0 !important; }
       .app-footer-safe { margin-bottom: 0 !important; }
-      .version-bar { padding-bottom: 2px !important; }
-      .ip-notice-banner {
-        font-size: 8px !important; line-height: 1 !important;
-        padding: 0 4px !important; margin-top: 0 !important;
-        border-top: 0 !important;
-      }
+      .version-bar { padding: 2px 8px !important; font-size: 0.72rem !important; line-height: 1.1 !important; }
+      .ip-notice-banner { font-size: 8px !important; line-height: 1.05 !important; padding: 1px 5px !important; margin: 0 !important; border-top: 0 !important; box-shadow: none !important; }
       .disclaimer-line { display: none !important; }
     }
-    /* iPhone: Home-Indicator-/Safe-Area-Rest farblich in den Hinweis integrieren. */
-    @supports (height: env(safe-area-inset-bottom)) {
-      body::after { content: ""; position: fixed; left: 0; right: 0; bottom: 0; height: env(safe-area-inset-bottom, 0px); background: #fef2f2; z-index: 199; pointer-events: none; }
-    }
+    /* Kein künstlicher oberer/unterer Safe-Area-Streifen. */
+    body::before, body::after { content: none !important; display: none !important; }
     .tabs-wrap .tabs { scroll-padding-inline-start: 0; }
     .tabs-wrap .tabs .tab-btn-notfall { margin-left: 0 !important; }
+    .tabs-wrap .tabs { touch-action: pan-x pan-y; overscroll-behavior-x: auto; }
+    .tabs-wrap .tabs .tab-btn { scroll-snap-align: none; }
+    @media (min-width: 901px) {
+      .ip-notice-banner { font-size: 10px !important; line-height: 1.2 !important; padding: 4px 8px !important; white-space: normal !important; }
+      .version-bar { padding: 4px 8px !important; font-size: .74rem !important; line-height: 1.15 !important; }
+    }
 </style>
 </head>
 <body>
@@ -3373,38 +3377,17 @@ window.calcPap = calcPap;
       const secondary = inDomain.filter(b => (b.getAttribute('data-priority') || 'primary') !== 'primary');
       const emergencyTab = all.find(b => b.getAttribute('data-tab') === 'notfall');
       const visible = new Set();
-      const isSmallTouch = window.matchMedia && window.matchMedia('(max-width: 900px)').matches;
-
-      // Erst alle Tabs kurz einblenden, damit ihre tatsächlichen Breiten messbar sind.
+      // Alle Tabs bleiben in der horizontal scrollbaren Leiste – auf Touchgeräten
+      // per Wischgeste, am Desktop zusätzlich per Mausziehen/Trackpad.
       all.forEach(b => { b.style.display = inDomain.includes(b) ? '' : 'none'; });
-      const moreWidth = more.getBoundingClientRect().width || 40;
-      const available = Math.max(0, tabs.clientWidth - moreWidth - 2);
-      if (isSmallTouch) {
-        // Auf kleinen Touchscreens bleiben die Haupt-Tabs horizontal wischbar.
-        primary.forEach(b => visible.add(b));
-        if (active) visible.add(active);
-        if (emergencyTab && inDomain.includes(emergencyTab)) visible.add(emergencyTab);
-      } else {
-        // Desktop: den freien Platz tatsächlich ausnutzen und erst danach auslagern.
-        let used = 0;
-        const ordered = [...primary, ...secondary.filter(b => b !== active)];
-        if (emergencyTab && inDomain.includes(emergencyTab)) {
-          visible.add(emergencyTab);
-          used += emergencyTab.getBoundingClientRect().width;
-        }
-        if (active && !visible.has(active)) {
-          visible.add(active);
-          used += active.getBoundingClientRect().width;
-        }
-        ordered.forEach(b => {
-          if (visible.has(b)) return;
-          const w = b.getBoundingClientRect().width;
-          if (used + w <= available) { visible.add(b); used += w; }
-        });
-      }
-      const hiddenItems = inDomain.filter(b => !visible.has(b)).sort((a, b) => all.indexOf(a) - all.indexOf(b));
+      inDomain.forEach(b => visible.add(b));
+      const hiddenItems = [];
+      // Das Dropdown bleibt als Schnellnavigation verfügbar und enthält alle
+      // Tabs außer Notfall, der dauerhaft direkt in der Leiste sichtbar bleibt.
+      const menuItems = inDomain.filter(b => b !== emergencyTab)
+        .sort((a, b) => all.indexOf(a) - all.indexOf(b));
       menu.innerHTML = '';
-      hiddenItems.forEach(b => {
+      menuItems.forEach(b => {
         const item = document.createElement('button');
         item.type = 'button';
         item.textContent = b.textContent.trim();
@@ -3424,7 +3407,7 @@ window.calcPap = calcPap;
         b.classList.toggle('tab-btn-promoted', show && b.getAttribute('data-priority') !== 'primary');
       });
       moreBtn.style.display = ''; // Mehr bleibt als kompakter Pfeil dauerhaft sichtbar.
-      if (tabsUserNavigated && active && active.style.display !== 'none') {
+      if (tabsUserNavigated && !isSmallTouch && active && active.style.display !== 'none') {
         const left = active.offsetLeft;
         const right = left + active.offsetWidth;
         if (right > tabs.scrollLeft + tabs.clientWidth) tabs.scrollLeft = right - tabs.clientWidth;
@@ -3449,6 +3432,34 @@ window.calcPap = calcPap;
     }
     window.addEventListener('resize', scheduleTabsRefresh, { passive: true });
     window.addEventListener('orientationchange', scheduleTabsRefresh, { passive: true });
+    // Desktop: horizontales Ziehen mit der Maus entspricht einer Wischgeste.
+    (function enableMouseSwipe(){
+      const strip = document.getElementById('main_tabs');
+      if (!strip) return;
+      let down = false, startX = 0, startScroll = 0, dragged = false;
+      strip.addEventListener('pointerdown', function(e){
+        if (e.pointerType !== 'mouse' || e.button !== 0) return;
+        down = true; dragged = false; startX = e.clientX; startScroll = strip.scrollLeft;
+        strip.classList.add('mouse-swiping');
+      });
+      window.addEventListener('pointermove', function(e){
+        if (!down) return;
+        const dx = e.clientX - startX;
+        if (Math.abs(dx) > 4) dragged = true;
+        if (dragged) { strip.scrollLeft = startScroll - dx; e.preventDefault(); }
+      }, { passive: false });
+      window.addEventListener('pointerup', function(){
+        if (!down) return;
+        down = false; strip.classList.remove('mouse-swiping');
+        if (dragged) {
+          strip.dataset.suppressClick = '1';
+          setTimeout(function(){ delete strip.dataset.suppressClick; }, 0);
+        }
+      });
+      strip.addEventListener('click', function(e){
+        if (strip.dataset.suppressClick === '1') { e.preventDefault(); e.stopPropagation(); }
+      }, true);
+    })();
 
     function toggleTabsMore(ev) {
       if (ev) ev.stopPropagation();
@@ -8154,9 +8165,8 @@ try { if (typeof weightPinnedKey !== 'undefined') window.weightPinnedKey = weigh
     var ua=navigator.userAgent, inApp=!/Safari\//.test(ua); /* eingebettete WebView (IPA) hat kein "Safari/" im User-Agent */
     var hmax=Math.max(screen.width,screen.height);
     var portrait=(window.innerHeight>=window.innerWidth);
-    if(sat===0&&portrait&&/iPhone|iPod/.test(ua)&&hmax>=812){
-      document.documentElement.style.setProperty('--sat',(hmax>=874?62:hmax>=852?59:47)+'px');
-    }
+    /* Keine Gerätehöhe-Schätzung: sie erzeugte auf manchen iPhones einen übergroßen Kopf-Abstand. */
+    document.documentElement.style.setProperty('--sat', sat + 'px');
     function pad(){document.body.style.paddingTop=(getComputedStyle(bar).position==='fixed')?bar.offsetHeight+'px':'';}
     pad();
     if(window.ResizeObserver){new ResizeObserver(pad).observe(bar);}
