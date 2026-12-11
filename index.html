@@ -455,9 +455,10 @@ input, textarea, select, [contenteditable="true"] {
       padding: 1px calc(8px + env(safe-area-inset-right, 0px)) calc(1px + env(safe-area-inset-bottom, 0px)) calc(8px + env(safe-area-inset-left, 0px));
       text-align: center;
       font-weight: 600;
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
+      white-space: normal;
+      overflow: visible;
+      overflow-wrap: anywhere;
+      word-break: normal;
     }
 .tci-dual-grid {
   display: grid;
@@ -650,12 +651,13 @@ input, textarea, select, [contenteditable="true"] {
 
     /* Tabs + Mehr-Menü */
     .tabs-wrap { display: flex; align-items: stretch; background: var(--navy-med); border-bottom: 2px solid var(--navy-dark); }
-    .tabs-wrap .tabs { flex: 1 1 auto; min-width: 0; min-height: 44px; border-bottom: none; overflow: hidden; }
-    .tabs-wrap .tabs .tab-btn { flex: 0 0 auto; max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
+    .tabs-wrap .tabs { flex: 1 1 auto; min-width: 0; min-height: 44px; border-bottom: none; overflow-x: auto; overflow-y: hidden; -webkit-overflow-scrolling: touch; scrollbar-width: none; touch-action: pan-x; overscroll-behavior-x: contain; }
+    .tabs-wrap .tabs::-webkit-scrollbar { display: none; }
+    .tabs-wrap .tabs .tab-btn { flex: 0 0 auto; max-width: none; overflow: visible; text-overflow: clip; }
     .tabs-more { position: relative; flex: 0 0 auto; display: flex; align-items: stretch; }
     .tabs-more-btn {
-      min-height: 44px; padding: 10px 14px; border: none; background: transparent;
-      color: #E2E8F0; font-weight: 700; font-size: 0.88rem; cursor: pointer; white-space: nowrap;
+      min-height: 44px; min-width: 38px; padding: 8px 10px; border: none; background: transparent;
+      color: #E2E8F0; font-weight: 900; font-size: 1.35rem; line-height: 1; cursor: pointer; white-space: nowrap;
       border-left: 1px solid rgba(255,255,255,0.15);
     }
     .tabs-more-btn:hover, .tabs-more-btn[aria-expanded="true"] { background: rgba(255,255,255,0.12); color: #fff; }
@@ -1339,8 +1341,13 @@ input, textarea, select, [contenteditable="true"] {
     }
     .ip-notice-banner {
       font-size: 11px !important;
-      line-height: 1.15 !important;
-      padding: 2px 8px calc(2px + env(safe-area-inset-bottom, 0px)) !important;
+      line-height: 1.25 !important;
+      white-space: normal !important;
+      overflow: visible !important;
+      text-overflow: clip !important;
+      overflow-wrap: anywhere !important;
+      word-break: normal !important;
+      padding: 4px 8px calc(4px + env(safe-area-inset-bottom, 0px)) !important;
     }
     body.theme-dark .version-bar {
       background: #0B1220 !important;
@@ -1545,7 +1552,7 @@ body.theme-dark input[readonly],body.theme-dark input:disabled{background:#1E293
     <button class="tab-btn" data-tab="info" data-domain="all" data-priority="secondary" onclick="switchTab('info', this)">Urheber &amp; Hinweise</button>
   </div>
   <div class="tabs-more">
-    <button type="button" class="tabs-more-btn" id="tabs_more_btn" aria-expanded="false" aria-haspopup="true" onclick="toggleTabsMore(event)">Mehr ▾</button>
+    <button type="button" class="tabs-more-btn" id="tabs_more_btn" aria-label="Weitere Tabs anzeigen" title="Weitere Tabs" aria-expanded="false" aria-haspopup="true" onclick="toggleTabsMore(event)">▼</button>
     <div class="tabs-more-menu" id="tabs_more_menu" role="menu"></div>
   </div>
   </div>
@@ -3342,49 +3349,12 @@ window.calcPap = calcPap;
       const candidates = primary.slice();
       if (active && !candidates.includes(active)) candidates.push(active);
 
-      // Measure intrinsic tab widths independently of the current flex layout.
-      const measure = document.createElement('div');
-      measure.setAttribute('aria-hidden', 'true');
-      measure.style.cssText = 'position:absolute;left:-10000px;top:-10000px;visibility:hidden;display:flex;width:max-content;white-space:nowrap;';
-      const widths = new Map();
-      candidates.forEach(b => {
-        const clone = b.cloneNode(true);
-        clone.style.cssText += ';display:inline-flex;position:static;flex:0 0 auto;width:max-content;max-width:none;';
-        measure.appendChild(clone);
-        widths.set(b, clone);
-      });
-      document.body.appendChild(measure);
-      const measuredWidths = new Map();
-      widths.forEach((clone, original) => measuredWidths.set(original, Math.ceil(clone.getBoundingClientRect().width)));
-      measure.remove();
-
-      // Reserve space for Mehr whenever there are secondary or overflowing tabs.
-      const hasSecondary = secondary.length > 0;
-      moreBtn.style.display = hasSecondary ? '' : 'none';
-      const moreWidth = hasSecondary ? Math.ceil(more.getBoundingClientRect().width) : 0;
-      const available = Math.max(0, tabs.parentElement.clientWidth - moreWidth);
-      const ordered = candidates.slice().sort((a, b) => all.indexOf(a) - all.indexOf(b));
-      const visible = new Set();
-      let used = 0;
-
-      // Keep the selected tab visible first, then fill remaining space in source order.
+      // Alle Haupt-Tabs bleiben in einer horizontal wischbaren Leiste.
+      // Notfall bleibt immer Teil dieser Leiste; sekundäre Tabs liegen im Mehr-Menü.
       const emergencyTab = all.find(b => b.getAttribute('data-tab') === 'notfall');
-      const priorityOrder = [
-        ...(emergencyTab && candidates.includes(emergencyTab) ? [emergencyTab] : []),
-        ...(active && active !== emergencyTab ? [active] : []),
-        ...ordered.filter(b => b !== active && b !== emergencyTab)
-      ];
-      priorityOrder.forEach(b => {
-        const w = measuredWidths.get(b) || b.scrollWidth || 0;
-        // Notfall bleibt unabhängig von der verfügbaren Breite immer direkt sichtbar.
-        if (b === emergencyTab || (visible.size === 0 && b === active)) {
-          visible.add(b); used += w;
-        } else if (used + w <= available) {
-          visible.add(b); used += w;
-        }
-      });
-
-      const overflow = candidates.filter(b => !visible.has(b));
+      const visible = new Set(candidates);
+      if (emergencyTab && inDomain.includes(emergencyTab)) visible.add(emergencyTab);
+      const overflow = [];
       const hiddenItems = [...overflow, ...secondary].sort((a, b) => all.indexOf(a) - all.indexOf(b));
       menu.innerHTML = '';
       hiddenItems.forEach(b => {
@@ -3406,7 +3376,13 @@ window.calcPap = calcPap;
         b.style.display = show ? '' : 'none';
         b.classList.toggle('tab-btn-promoted', show && b.getAttribute('data-priority') !== 'primary');
       });
-      moreBtn.style.display = hiddenItems.length ? '' : 'none';
+      moreBtn.style.display = ''; // Mehr bleibt als kompakter Pfeil dauerhaft sichtbar.
+      if (active && active.style.display !== 'none') {
+        const left = active.offsetLeft;
+        const right = left + active.offsetWidth;
+        if (right > tabs.scrollLeft + tabs.clientWidth) tabs.scrollLeft = right - tabs.clientWidth;
+        else if (left < tabs.scrollLeft) tabs.scrollLeft = left;
+      }
       if (!hiddenItems.length) closeTabsMore();
     }
 
@@ -8132,7 +8108,7 @@ try { if (typeof weightPinnedKey !== 'undefined') window.weightPinnedKey = weigh
     var ua=navigator.userAgent, inApp=!/Safari\//.test(ua); /* eingebettete WebView (IPA) hat kein "Safari/" im User-Agent */
     var hmax=Math.max(screen.width,screen.height);
     var portrait=(window.innerHeight>=window.innerWidth);
-    if(sat===0&&portrait&&standalone&&/iPhone/.test(ua)&&hmax>=812){
+    if(sat===0&&portrait&&/iPhone|iPod/.test(ua)&&hmax>=812){
       document.documentElement.style.setProperty('--sat',(hmax>=874?62:hmax>=852?59:47)+'px');
     }
     function pad(){document.body.style.paddingTop=(getComputedStyle(bar).position==='fixed')?bar.offsetHeight+'px':'';}
