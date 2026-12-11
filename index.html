@@ -571,7 +571,9 @@ input, textarea, select, [contenteditable="true"] {
     /* Kopfzeile: auf Mobilgeräten fest (fixed) statt sticky, mit Safe-Area (Notch) */
     @media (max-width: 900px) {
       .sticky-top-bar { position: fixed !important; top: 0; left: 0; right: 0; width: 100%; z-index: 1000; -webkit-transform: translateZ(0); transform: translateZ(0); }
-      header { padding-top: calc(8px + var(--sat, env(safe-area-inset-top, 0px))) !important; }
+      /* Safe-Area gehört an den äußeren Balken, damit sie exakt einmal berücksichtigt wird. */
+      .sticky-top-bar { padding-top: max(env(safe-area-inset-top, 0px), var(--sat, 0px)) !important; }
+      header { padding-top: 8px !important; }
     }
     /* Touch-Geräte: Kopfzeile + Tabs bleiben stehen, nur der Bereich darunter scrollt (nie hinter Notch/Insel) */
     @media (max-width: 900px), (pointer: coarse) {
@@ -1534,8 +1536,9 @@ body.theme-dark input[readonly],body.theme-dark input:disabled{background:#1E293
     /* Safe-Area: nur den tatsächlich vom Betriebssystem gelieferten Wert verwenden.
        Keine geschätzten 47–62 px und keine zusätzlichen Pseudo-Element-Streifen. */
     @media (max-width: 900px), (pointer: coarse) {
-      /* Safe-Area plus kleiner Grundabstand; --sat wird nur als iOS-PWA-Fallback gesetzt. */
-      header { padding-top: calc(6px + max(env(safe-area-inset-top, 0px), var(--sat, 0px))) !important; }
+      /* Safe-Area wird ausschließlich am äußeren Kopfbereich addiert. */
+      .sticky-top-bar { padding-top: max(env(safe-area-inset-top, 0px), var(--sat, 0px)) !important; }
+      header { padding-top: 6px !important; }
       body, html { background: #fef2f2 !important; padding-bottom: 0 !important; }
       #app-scroll { padding-bottom: 0 !important; }
       .app-footer-safe { margin-bottom: 0 !important; }
@@ -8186,10 +8189,11 @@ try { if (typeof weightPinnedKey !== 'undefined') window.weightPinnedKey = weigh
     var standalone=(window.navigator.standalone===true)||(window.matchMedia&&matchMedia('(display-mode: standalone)').matches);
     var ua=navigator.userAgent;
     var isIOS=/iPhone|iPad|iPod/.test(ua) || (navigator.platform==='MacIntel' && navigator.maxTouchPoints>1);
-    /* Im normalen Safari-Fenster beginnt der Viewport bereits unterhalb der Notch.
-       Nur eine iOS-PWA/WebView ohne gelieferten CSS-Safe-Area-Wert erhält einen moderaten Fallback. */
+    /* Bei viewport-fit=cover kann iOS in einzelnen Safari-/WebView-Konstellationen
+       trotz Notch 0 px melden. Dann einen moderaten Fallback setzen – unabhängig
+       davon, ob die Seite in Safari oder als Home-Bildschirm-App läuft. */
     var safeTop = sat;
-    if (isIOS && standalone && safeTop < 20) safeTop = 44;
+    if (isIOS && safeTop < 20) safeTop = 44;
     if (safeTop > 0) document.documentElement.style.setProperty('--sat', safeTop + 'px');
     else document.documentElement.style.removeProperty('--sat');
     function pad(){document.body.style.paddingTop=(getComputedStyle(bar).position==='fixed')?bar.offsetHeight+'px':'';}
