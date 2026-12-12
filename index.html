@@ -1591,6 +1591,7 @@ body.theme-dark input[readonly],body.theme-dark input:disabled{background:#1E293
     <button class="tab-btn" data-tab="coag" data-domain="ana" data-priority="secondary" onclick="switchTab('coag', this)">Gerinnung (PBM)</button>
     <button class="tab-btn" data-tab="pph" data-domain="ana" data-priority="secondary" onclick="switchTab('pph', this)">PPH</button>
     <button class="tab-btn" data-tab="pap" data-domain="ana" data-priority="secondary" onclick="switchTab('pap', this)">PAP</button>
+    <button class="tab-btn" data-tab="adrenalin" data-domain="ana" data-priority="secondary" onclick="switchTab('adrenalin', this)">Adrenalin</button>
     <button class="tab-btn" data-tab="bga" data-domain="icu" data-priority="primary" style="display:none;" onclick="switchTab('bga', this)">BGA</button>
     <button class="tab-btn" data-tab="indik" data-domain="icu" data-priority="primary" style="display:none;" onclick="switchTab('indik', this)">Indikationen</button>
     <button class="tab-btn" data-tab="abx" data-domain="icu" data-priority="primary" style="display:none;" onclick="switchTab('abx', this)">Antiinfektiva</button>
@@ -3306,6 +3307,72 @@ function calcPap(){
 }
 window.calcPap = calcPap;
 </script>
+<div id="tab-adrenalin" class="tab-content">
+  <div class="card">
+    <div class="card-hdr">Adrenalin-Merkkarte · Anästhesie</div>
+    <div class="card-body">
+      <p class="note" style="font-style:normal">Orientierungshilfe, keine Dienstanweisung. Maßgeblich: hausinterne SOP, Fachinformation, ERC-Leitlinien 2025. Dosen vor Gabe gegenprüfen.</p>
+      <div class="form-row">
+        <label>Patientengewicht TBW (kg)</label>
+        <input id="adr_weight" type="text" inputmode="decimal" placeholder="Gewicht aus anderen Tabs" oninput="syncPatientFrom('adr_weight')" />
+        <span class="note">Mit den gemeinsamen Patientengewicht-Feldern synchronisiert.</span>
+      </div>
+      <div class="form-row">
+        <label>Alter (Jahre)</label><input id="adr_age" type="text" inputmode="decimal" placeholder="Alter aus anderen Tabs" oninput="syncPatientFrom('adr_age')" />
+        <span class="note">Gemeinsames Patientenfeld.</span>
+      </div>
+      <div class="form-row">
+        <label>Körpergröße (cm)</label><input id="adr_height" type="text" inputmode="decimal" placeholder="Größe aus anderen Tabs" oninput="syncPatientFrom('adr_height')" />
+        <span class="note">Gemeinsames Patientenfeld.</span>
+      </div>
+      <div class="form-row">
+        <label>Geschlecht</label><select id="adr_sex" onchange="syncPatientFrom('adr_sex')"><option value="">–</option><option value="m">Männlich</option><option value="w">Weiblich</option></select>
+        <span class="note">Gemeinsames Patientenfeld.</span>
+      </div>
+    </div>
+  </div>
+  <div class="abx-banner"><strong>Sicherheitswarnung:</strong> 1 mg/ml (1:1.000) nicht unverdünnt i.v. geben – laut Merkkarte 10-fache Überdosis. Ampullen strikt trennen und Spritzen eindeutig beschriften.</div>
+  <div class="card"><div class="card-hdr">1. Präparate & Verdünnung (Zubereitung, keine Therapiedosis)</div><div class="card-body">
+    <p><strong>1 mg/ml (1:1.000)</strong> – z. B. Suprarenin®: i.m. (Anaphylaxie), Vernebelung, zum Verdünnen.</p>
+    <p><strong>0,1 mg/ml (1:10.000)</strong> – 1 mg / 10 ml L-Adrenalin: i.v. / i.o. (Reanimation, Titration).</p>
+    <p><strong>Arbeitsverdünnung 10 µg/ml:</strong> 1 ml (1 mg/ml) auf 100 ml Gesamtvolumen NaCl 0,9 % oder 1 ml (0,1 mg/ml) + 9 ml NaCl 0,9 % (= 10 ml).</p>
+    <p><strong>Tropfenzähler (10 µg/ml):</strong> ml/h = µg/kg/min × kg × 6 ÷ 10. Für eine andere Konzentration neu berechnen.</p>
+  </div></div>
+  <div class="card"><div class="card-hdr">2. Spinalanästhesie: Bradykardie / Hypotonie (Erwachsene)</div><div class="card-body">
+    <p><strong>1. Atropin:</strong> 0,4–0,6 mg i.v. (nicht Glykopyrrolat).</p>
+    <p><strong>2. Noradrenalin</strong> (Hypotonie, HF tolerabel): Bolus 4–8 µg i.v. (0,4–0,8 ml von 10 µg/ml), nach 1–2 min wiederholen; Tropfenzähler ca. 0,025–0,1 µg/kg/min.</p>
+    <p><strong>Alternativen (Hypotonie):</strong> Phenylephrin: Bolus 50–100 µg i.v., Perfusor ca. 0,25–0,5 µg/kg/min (nur bei normaler/hoher HF, senkt HF!); Ephedrin: 5–10 mg i.v. (Boli).</p>
+    <p><strong>3. Adrenalin titriert</strong> (Bradykardie / Versagen): 5–10 µg i.v. (= 0,5–1 ml von 10 µg/ml), alle 1–2 min nach Wirkung; Tropfenzähler 0,01–0,03 µg/kg/min.</p>
+    <p class="note">Vagotone Sportler: niedrige Ruhe-HF beachten, engmaschig auf Abfall unter Ausgangswert und Perfusion prüfen. Hoher Vagotonus + Sympathikusblockade kann rasch in Asystolie kippen → früh handeln, Atropin & Adrenalin aufgezogen bereithalten. Noradrenalin/Adrenalin strikt getrennt beschriften.</p>
+  </div></div>
+  <div class="card"><div class="card-hdr">3. Peri-Arrest / drohender Kreislaufstillstand</div><div class="card-body">
+    <p><strong>Erwachsene:</strong> Bolus 10–50 µg i.v. (= 1–5 ml von 10 µg/ml), alle 1–2 min nach Wirkung (nach 5–10 µg). Tropfenzähler (10 µg/ml): 2–10 µg/min (= 12–60 ml/h, ERC Bradykardie), nach Wirkung.</p>
+    <p><strong>Kind, Puls tastbar</strong> (Perfusion erhalten / kompensiert): 1 µg/kg i.v. (= 0,1 ml/kg von 10 µg/ml), max. 50 µg, nach Wirkung wiederholen. Tropfenzähler: 0,05–0,3 µg/kg/min.</p>
+    <p><strong>Kind, HF unter 60/min</strong> (schlechte Perfusion trotz O₂/Beatmung): 10 µg/kg i.v./i.o. (= 0,1 ml/kg von 0,1 mg/ml, max. 1 mg), keine Titration. Nach ROSC: 0,05–0,3 µg/kg/min.</p>
+    <p><strong>Gewichtsbezogene Volumen-Orientierung aus den Konzentrationen der Merkkarte:</strong> bei Kind mit Puls: 0,1 ml/kg der 10-µg/ml-Lösung; bei HF unter 60/min: 0,1 ml/kg der 0,1-mg/ml-Lösung.</p>
+  </div></div>
+  <div class="card"><div class="card-hdr">4. Reanimation (kein Puls / keine Perfusion)</div><div class="card-body">
+    <p><strong>Erwachsene:</strong> 1 mg i.v./i.o., alle 3–5 min (bei schockbarem Rhythmus nach dem 3. Schock); Volumen 10 ml (1 Fertigspritze) der 0,1 mg/ml-Lösung.</p>
+    <p><strong>Kinder:</strong> 10 µg/kg i.v./i.o., max. 1 mg, alle 3–5 min; Volumen 0,1 ml/kg der 0,1 mg/ml-Lösung.</p>
+    <p class="note">Kind – Bradykardie/Reanimation: Immer zuerst Hypoxie beheben (Oxygenierung/Beatmung). Bei vagaler Ursache oder AV-Block: Atropin 20 µg/kg i.v. (min. 0,1 mg, max. 0,5 mg).</p>
+  </div></div>
+  <div class="card"><div class="card-hdr">5. Anaphylaxie (i.m. · refraktär i.v. · inhalativ)</div><div class="card-body">
+    <p><strong>i.m. anterolateraler Oberschenkel (1 mg/ml):</strong> Erwachsene & über 12 J.: 0,5 mg (0,5 ml); 6–12 J.: 0,3 mg (0,3 ml); 6 Mon.–6 J.: 0,15 mg (0,15 ml); unter 6 Mon.: ca. 0,1 mg (0,1 ml). Kind gewichtsbezogen: 0,01 mg/kg (= 0,01 ml/kg, max. 0,5 mg). Wiederholung nach 5 min; dazu O₂, Volumen, Lagerung, Monitoring.</p>
+    <p><strong>Refraktär i.v.</strong> (nur erfahrene Anwender, Monitoring): Bolus Erwachsene 50 µg i.v. (= 5 ml von 10 µg/ml), nach Wirkung wiederholen. Tropfenzähler (10 µg/ml, Erwachsene & Kind): Start 0,5–1 ml/kg/h (= 5–10 µg/kg/h), nach Wirkung titrieren (RR-Anstieg = Überdosierung).</p>
+    <p><strong>Inhalativ (1 mg/ml):</strong> Glottisödem / Obstruktion Erwachsene: 5 mg (5 ml) unverdünnt; Wiederholung nach ärztlicher Beurteilung. Postextubationsstridor / Larynxödem: Erwachsene oft 2–5 mg (lokales Protokoll); Kind 0,5 mg/kg + Glukokortikoid (Evidenz schwach). Kind über 4 Wo. (Krupp, Stridor): 0,5 mg/kg (= 0,5 ml/kg, max. 5 mg), unverdünnt oder mit NaCl 0,9 % auf ca. 4 ml; Wiederholung frühestens nach 20–60 min. Neugeborene: nur nach neonatologischer Vorgabe. Wirkdauer 2–3 h (Rebound möglich); ersetzt bei Anaphylaxie nicht i.m.!</p>
+  </div></div>
+  <div class="card"><div class="card-hdr">6. Septischer Schock (Zweitlinie / Add-on)</div><div class="card-body">
+    <p><strong>Erwachsene:</strong> Noradrenalin Firstline. Adrenalin additiv/bei Versagen: Start 0,05 µg/kg/min (70 kg = 21 ml/h), nach MAP titrieren (Ziel meist ≥ 65 mmHg), Spanne ca. 0,01–0,5 µg/kg/min.</p>
+    <p><strong>Kinder:</strong> Bei kaltem Schock (Vasokonstriktion, kalte Extremitäten, schwache Pulse, Rekap. über 2 s) Adrenalin Firstline: 0,05–0,3 µg/kg/min, nach Perfusion & RR titrieren (ZVK bevorzugt, kurzfristig peripher möglich). Gleichzeitig: Volumen, Fokus, Antibiotika, Laktat.</p>
+  </div></div>
+  <div class="card"><div class="card-hdr">7. Sicherheit & hausinterne SOP</div><div class="card-body">
+    <p>Gewicht beim Kind prüfen (Prämedikation / Notfalltabelle). i.v.-Gabe außerhalb Reanimation nur mit Monitoring (EKG, RR, SpO₂). Risiken: Tachyarrhythmien, Hypertonie, Lungenödem, Ischämie.</p>
+    <p><strong>Abteilungsstandard hat Vorrang</strong> – Abweichungen / SOP-Stand hier eintragen:</p>
+    <textarea id="adr_sop_note" rows="3" style="width:100%;text-align:left"></textarea>
+    <p class="note">Quellen laut Merkkarte: ERC-Leitlinien 2025 · Kinsella et al. 2018 (Spinalanästhesie) · Resuscitation Council UK (Anaphylaxie) · APSF · Perth Children’s Hospital · ANMF/MSF · EMA/PAR 45.</p>
+    <p class="note" style="font-style:normal">Die Inhalte wurden aus der hochgeladenen Merkkarte übernommen. Keine automatische klinische Plausibilitätsprüfung oder Aktualisierung der Dosen. Vor Anwendung mit hausinterner SOP und aktueller Fachinformation abgleichen.</p>
+  </div></div>
+</div>
 <div id="tab-info" class="tab-content">
       <div class="card">
         <div class="card-hdr">Urheberrecht, Nutzung & Medizinischer Hinweis</div>
@@ -7074,11 +7141,13 @@ window.calcPap = calcPap;
       window.updateMedsBigResult = updateMedsBigResult;
     } catch (e) {}
 
+    function calcAdrenalin() { /* Gewichts-/Patientenfelder werden zentral synchronisiert; Merkkarten-Dosen bleiben unverändert. */ }
+
     const PATIENT_GROUPS = {
-      sex:    ['bv_sex', 'med_sex', 'perf_sex', 'ren_sex', 'vent_sex', 'el_sex', 'emerg_sex', 'coag_sex'],
-      age:    ['bv_age', 'ren_age', 'emerg_age', 'coag_age', 'el_age', 'vent_age', 'med_age', 'perf_age'],
-      height: ['bv_height', 'med_height', 'perf_height', 'ren_height', 'vent_height', 'emerg_height', 'coag_height', 'el_height'],
-      weight: ['bv_weight', 'med_tbw', 'perf_weight', 'ren_kg', 'emerg_kg', 'coag_kg', 'el_kg', 'vent_weight', 'pph_kg', 'pap_kg']
+      sex:    ['bv_sex', 'med_sex', 'perf_sex', 'ren_sex', 'vent_sex', 'el_sex', 'emerg_sex', 'coag_sex', 'adr_sex'],
+      age:    ['bv_age', 'ren_age', 'emerg_age', 'coag_age', 'el_age', 'vent_age', 'med_age', 'perf_age', 'adr_age'],
+      height: ['bv_height', 'med_height', 'perf_height', 'ren_height', 'vent_height', 'emerg_height', 'coag_height', 'el_height', 'adr_height'],
+      weight: ['bv_weight', 'med_tbw', 'perf_weight', 'ren_kg', 'emerg_kg', 'coag_kg', 'el_kg', 'vent_weight', 'pph_kg', 'pap_kg', 'adr_weight']
     };
     const patientState = { sex: '', age: '', height: '', weight: '' };
     let isSyncingPatient = false;
@@ -7096,6 +7165,7 @@ window.calcPap = calcPap;
       if (skipFn !== 'calcKgDoseHint' && typeof calcKgDoseHint === 'function') calcKgDoseHint();
       if (skipFn !== 'pphCalc' && typeof pphCalc === 'function') pphCalc();
       if (skipFn !== 'calcPap' && typeof calcPap === 'function') calcPap();
+      if (skipFn !== 'calcAdrenalin' && typeof calcAdrenalin === 'function') calcAdrenalin();
     }
 
     function applyPatientStateToAllFields(exceptId) {
@@ -7153,7 +7223,8 @@ window.calcPap = calcPap;
         coag_sex: 'calcCoag', coag_age: 'calcCoag', coag_height: 'calcCoag', coag_kg: 'calcCoag',
         el_sex: 'calcElyte', el_age: 'calcElyte', el_height: 'calcElyte', el_kg: 'calcElyte',
         pph_kg: 'pphCalc',
-        pap_kg: 'calcPap'
+        pap_kg: 'calcPap',
+        adr_sex: 'calcAdrenalin', adr_age: 'calcAdrenalin', adr_height: 'calcAdrenalin', adr_weight: 'calcAdrenalin'
       };
       recalcAllPatientTabs(callerMap[sourceId]);
     }
